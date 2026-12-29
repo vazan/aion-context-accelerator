@@ -1,6 +1,6 @@
 # 06. Install, rollback, distribution
 
-> Describes the accelerator that is **not being built** (D6). Kept for reference.
+> Design target. Partly built: see [traceability](state/TRACEABILITY.md) for what exists and what does not.
 
 **Design only.** The commands below do not exist yet.
 

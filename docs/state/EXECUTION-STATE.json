@@ -2,7 +2,7 @@
   "project": "AION Context Accelerator",
   "updated": "2026-12-29",
   "mode": "implementation",
-  "milestone": "usage report 0.1",
+  "milestone": "plugin 0.2: hooks and MCP (parts of M1-M4)",
   "done": [
     "upstream audit",
     "specification draft 0.1",
@@ -17,18 +17,21 @@
     "D6: file-read investigation and Read replacement probe",
     "D6: context-length and cache-rewrite measurement",
     "usage report 0.1 with tests",
-    "clean Linux x64 build and tests in Docker, Node 22 and 24"
+    "clean Linux x64 build and tests in Docker, Node 22 and 24",
+    "aion-context plugin 0.2: filters, store, hook, MCP recall, CLI; 24 tests; end-to-end run on Windows"
   ],
   "not_done": [
-    "macOS, ARM64 and Node 24 on Windows",
-    "GitHub CI (blocked by account billing limit)",
-    "publishing a package (needs approval)",
-    "accelerator M1-M7 (dropped, D6)"
+    "gateway (M5)",
+    "benchmarks (M6): no measured saving",
+    "page states, dependency tracking, size cap, audit log, JSON filter, command wrapper",
+    "macOS, ARM64, Node 24 on Windows",
+    "GitHub CI (account billing limit)",
+    "publishing a package (needs approval)"
   ],
   "open_decisions": [
     "D4"
   ],
-  "next": "none required",
+  "next": "baseline benchmark or remaining M3/M4 gaps",
   "approvals_required": [
     "publish package",
     "create public repository",
@@ -39,7 +42,8 @@
     "D1": "hooks and MCP first",
     "D2": "no subscription pass-through in 1.0",
     "D6": "usage report only; accelerator not built",
-    "D3": "Node >=22.17"
+    "D3": "Node >=22.17",
+    "D7": "continue implementation (operator, after D6)"
   },
   "remote": "private: github.com/vazan/aion-context-accelerator"
 }

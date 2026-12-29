@@ -2,7 +2,18 @@
 
 Update a row only with evidence that exists.
 
-**2026-12-29:** scope reduced (D6). ACA-03 to ACA-06, ACA-08 and ACA-11 are dropped. What exists:
+**2026-12-29, later:** the operator asked to continue implementation. Built:
+
+| Requirement | State | Gaps |
+|---|---|---|
+| ACA-02 | modules as folders with a tested import direction | not separate pnpm packages |
+| ACA-04 | git, package, test, build and search filters | no JSON filter; diffs never touched |
+| ACA-05 | keyed, project-scoped SQLite store with expiry and purge | no page states, dependency tracking, size cap |
+| ACA-08 | plugin: PostToolUse hook, MCP recall, loaded with `--plugin-dir` and exercised in Claude Code 2.1.358 on Windows | no command wrapper; not tried on Linux or macOS in Claude Code |
+| ACA-12 | secret pass-through, no network imports, fail open | no audit log; egress not tested with network blocked |
+| ACA-03, 06, 11 | not built | gateway, cache policy, benchmarks |
+
+Earlier entry: **2026-12-29:** scope reduced (D6). ACA-03 to ACA-06, ACA-08 and ACA-11 are dropped. What exists:
 
 | Delivered | Evidence |
 |---|---|

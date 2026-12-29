@@ -1,6 +1,6 @@
 # 04. Dependency graph, milestones, acceptance criteria
 
-> **2026-12-29: scope reduced (D6) to a local usage report.** M1–M7 and their criteria below are not being built. The report is described in the [README](../README.md).
+> **2026-12-29: scope reduced (D6) to a local usage report.** Implementation later resumed for hooks and MCP (parts of M1–M4): see [traceability](state/TRACEABILITY.md).
 
 ## Decisions needed from the operator
 

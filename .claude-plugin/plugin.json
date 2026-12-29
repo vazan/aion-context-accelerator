@@ -1,0 +1,18 @@
+{
+  "name": "aion-context",
+  "version": "0.2.0",
+  "description": "Shortens noisy command output locally and keeps the original recoverable. No network, no telemetry.",
+  "license": "Apache-2.0",
+  "mcpServers": {
+    "aion": {
+      "command": "node",
+      "args": [
+        "--no-warnings",
+        "${CLAUDE_PLUGIN_ROOT}/dist/plugin/mcp.js"
+      ],
+      "env": {
+        "AION_PROJECT_DIR": "${CLAUDE_PROJECT_DIR}"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # 02. Technical specification
 
-> Describes the accelerator that is **not being built** (D6). Kept for reference.
+> Design target. Partly built: see [traceability](state/TRACEABILITY.md) for what exists and what does not.
 
 Status: draft 0.1, specification mode. No implementation exists. F1–F9 refer to [01](01-upstream-audit.md).
 
