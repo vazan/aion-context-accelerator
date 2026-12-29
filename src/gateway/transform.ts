@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { shrink } from '../context/shrink.ts';
 import { filterableCategory, type Kind } from '../filters/compress.ts';
 import type { Store } from '../storage/store.ts';
+import { isProse, summarise, type Backend } from './backend.ts';
 
 export class HistoryMismatch extends Error {}
 
@@ -29,7 +30,7 @@ function textOf(block: any): [string, (next: string) => void] | null {
   return only?.type === 'text' && typeof only.text === 'string' ? [only.text, (next) => (only.text = next)] : null;
 }
 
-export function transform(body: string, project: string, store: Store): Transformed {
+export async function transform(body: string, project: string, store: Store, backend?: Backend): Promise<Transformed> {
   const unchanged = { body, changed: 0 };
   let request: any;
   try {
@@ -44,8 +45,8 @@ export function transform(body: string, project: string, store: Store): Transfor
   const final = messages.findLastIndex((m: any) => m?.role === 'user');
   let changed = 0;
 
-  messages.forEach((message: any, i: number) => {
-    if (message?.role !== 'user' || !Array.isArray(message.content)) return;
+  for (const [i, message] of messages.entries()) {
+    if (message?.role !== 'user' || !Array.isArray(message.content)) continue;
     for (const block of message.content) {
       if (block?.type !== 'tool_result') continue;
       const found = textOf(block);
@@ -58,7 +59,14 @@ export function transform(body: string, project: string, store: Store): Transfor
         const before = messages[i - 1]?.content;
         const use = Array.isArray(before) ? before.find((b: any) => b?.type === 'tool_use' && b.id === block.tool_use_id) : undefined;
         const kind = kindOf(use);
-        const shown = kind && shrink(kind, original, project, use.name, () => store);
+        let shown = kind && shrink(kind, original, project, use.name, () => store);
+        if (!shown && backend && !block.is_error && backend.tools.includes(use?.name) && isProse(use.name, original)) {
+          const summary = await summarise(backend, original);
+          if (summary) {
+            const { handle } = store.save(project, use.name, original, summary.length);
+            shown = `[aion: lossy summary by a local model; full output: aion_recall handle=${handle}]\n${summary}`;
+          }
+        }
         if (shown) {
           store.ledgerPut(project, key, shown);
           next = shown;
@@ -69,6 +77,6 @@ export function transform(body: string, project: string, store: Store): Transfor
         changed++;
       }
     }
-  });
+  }
   return changed ? { body: JSON.stringify(request), changed } : unchanged;
 }

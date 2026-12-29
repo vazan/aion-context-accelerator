@@ -24,6 +24,7 @@ This page describes what is implemented. The [threat model](03-threat-model.md) 
 
 - **The store is not encrypted.** Anything running as your user can read it. On Windows it relies on your profile's permissions.
 - **Secret detection is incomplete.** It recognises private key blocks, AWS access key ids, GitHub, GitLab, Slack, Google, Stripe and `sk-` keys, JWTs, credentials in URLs, `Authorization` headers and common `password=` / `*_PASS=` / `token:` / `*_SECRET=` forms. A secret in any other form can be stored in clear text for 7 days.
+- **A summariser backend** receives the text of the tools you list, on the address you give. Use a server you control, and HTTPS beyond your own machine. A summary can be wrong or carry instructions from the original.
 - **The gateway** sees your prompts and API key in memory. Its address contains a per-start secret: treat it like a password. It also writes the shortened results to the ledger for 30 days.
 - Expired originals are unreadable through AION at once but stay on disk until the next purge (session start or `aion purge`).
 - `purge --all` keeps the `key` file.

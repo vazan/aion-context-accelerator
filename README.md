@@ -5,7 +5,7 @@ Local tools for Claude Code, with no telemetry and no runtime dependencies. Only
 | Tool | What it does |
 |---|---|
 | **Plugin** `aion-context` | Shortens noisy command output before the model reads it, and keeps the original for 7 days so it can be recalled |
-| **Gateway** `aion gateway` | Optional loopback proxy for API-key sessions; shortens new tool results, including failed commands |
+| **Gateway** `aion gateway` | Optional loopback proxy for API-key sessions; shortens new tool results, including failed commands. Opt-in: server-side clearing of old results, summaries by your own model server |
 | **Report** `aion-report` | Shows where your Claude Code tokens and API-equivalent cost go, from the transcripts on your machine |
 
 **Expect very little from the plugin.** Replayed offline over the operator's own transcripts (21,412 tool results), the filters would have removed **0.16% of tool result characters**: 68.5% of those characters come from chained or piped commands and 25% from file reads, both left alone on purpose. Run `node dist/aion.js replay` to measure your own ([findings](docs/07-m0-findings.md)). In a [synthetic A/B test](docs/08-benchmark.md) answers stayed correct and cost fell where a filter applied, but it applied to none of the sessions where Claude chose its own command.
@@ -52,12 +52,12 @@ claude --plugin-dir "/path/to/this/folder"
 
 ## Status
 
-Version 0.3.0. Not published as a package.
+Version 0.4.0. Not published as a package.
 
 | System | Node | Checked |
 |---|---|---|
-| Windows x64 | 22 | type-check, 32 tests, build; plugin install and removal; plugin and gateway with Claude Code 2.1.358 (gateway against a local fake API) |
-| Linux x64, Debian bookworm (Docker) | 22, 24 | clean install, type-check, 32 tests, build; tests again with the network off |
+| Windows x64 | 22 | type-check, 35 tests, build; plugin install and removal; plugin and gateway with Claude Code 2.1.358 (gateway against a local fake API) |
+| Linux x64, Debian bookworm (Docker) | 22, 24 | clean install, type-check, 35 tests, build; tests again with the network off |
 | macOS, ARM64, Node 24 on Windows | | not tested |
 
 Repeat the Linux check with [test.Dockerfile](test.Dockerfile). The [CI workflow](.github/workflows/ci.yml) is manual and has never run (GitHub Actions billing limit).

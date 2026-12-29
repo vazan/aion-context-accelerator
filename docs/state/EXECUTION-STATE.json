@@ -2,7 +2,7 @@
   "project": "AION Context Accelerator",
   "updated": "2026-12-29",
   "mode": "implementation",
-  "milestone": "0.3.0: everything buildable locally",
+  "milestone": "0.4.0: specification built except items listed in not_done",
   "done": [
     "upstream audit",
     "specification draft 0.1",
@@ -20,21 +20,24 @@
     "clean Linux x64 build and tests in Docker, Node 22 and 24",
     "aion-context plugin 0.2: filters, store, hook, MCP recall, CLI; 24 tests; end-to-end run on Windows",
     "0.3.0: gateway, wrapper, JSON filter, size limit, audit, replay, bundle, SBOM; 32 tests; Linux Node 22 and 24",
-    "synthetic A/B benchmark, Haiku and Sonnet, 100 runs"
+    "synthetic A/B benchmark, Haiku and Sonnet, 100 runs",
+    "0.4.0: opt-in server-side clearing and summariser backend, pin, states; 35 tests"
   ],
   "not_done": [
-    "gateway against the real API (needs an API key)",
+    "gateway and clearing against the real API (needs an API key)",
+    "summariser against a real model server",
     "benchmark on long sessions and real repositories",
     "macOS, ARM64, Node 24 on Windows",
     "Claude Code on Linux and macOS",
     "GitHub CI (account billing limit)",
     "publishing (needs approval)",
-    "optional model compression backend"
+    "dependency tracking (only for client-side eviction)",
+    "automatic wrapping of failed or chained commands (measured potential about 1%)"
   ],
   "open_decisions": [
     "D4"
   ],
-  "next": "decide whether to widen filtering to chained commands",
+  "next": "operator validation on the real API",
   "approvals_required": [
     "publish package",
     "create public repository",

@@ -2,15 +2,15 @@
 
 Update a row only with evidence that exists.
 
-**2026-12-29, completion pass (version 0.3.0):**
+**2026-12-29, completion pass (version 0.4.0):**
 
 | Requirement | State | Not done, and why |
 |---|---|---|
 | ACA-02 | folders with a tested import direction | separate pnpm packages: deliberately not, a plugin cannot resolve workspace packages without an install step (D8) |
 | ACA-03 | gateway: pass-through and ledger rewrite; tested against a fake upstream and with Claude Code 2.1.358 | never run against the real API (needs a paid API key); Anthropic Messages only |
-| ACA-04 | git, package, test, build, search, JSON filters; wrapper for failed commands | chained and piped commands left alone; optional model backend not built (no endpoint, lossy) |
-| ACA-05 | store with expiry, size limit, purge, recall | page states and dependency tracking: only needed for history eviction, which is not done (F1) |
-| ACA-06 | nothing is rewritten once sent; cache rewrites reported by `aion-report` | no eviction, per spec default |
+| ACA-04 | git, package, test, build, search, JSON filters; wrapper for failed commands | optional lossy backend (fake server only). Chains and pipes left alone: even generic noise rules on them would remove only about 0.4% of tool result characters |
+| ACA-05 | store with expiry, size limit, purge, recall | states compressed, recalled, pinned, expired; dependency tracking not built: it only guards client-side eviction, which is not done (F1) |
+| ACA-06 | nothing is rewritten once sent; cache rewrites reported by `aion-report` | no client-side eviction; opt-in server-side clearing, untested on the real API |
 | ACA-08 | hook, MCP, wrapper, doctor; install and removal verified in a temporary profile on Windows | not tried with Claude Code on Linux or macOS |
 | ACA-11 | offline replay: 0.16% of tool result characters on the operator's transcripts | synthetic A/B with the Claude CLI, 100 runs ([08](../08-benchmark.md)); no long sessions or real repositories |
 | ACA-12 | secret pass-through, audit log, loopback and one upstream, tests pass with network off (Linux) | store not encrypted; detection incomplete |

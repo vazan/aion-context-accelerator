@@ -15,11 +15,15 @@ const HELP = `aion: local context tools for Claude Code
 
   aion stats                      what has been shortened, all projects
   aion recall <handle>            print an original from the project in the current folder
+  aion pin|unpin <handle>         keep an original past 7 days, or stop keeping it
   aion audit                      recent actions (no content)
   aion purge                      delete expired originals
   aion purge --all                delete every original (cannot be undone)
   aion run "<command>"            run a command and shorten its output, also when it fails
   aion gateway [--port N]         local API proxy (API keys only); --pass-through changes nothing
+      --clear-old-tool-results    ask the API to clear old tool results (beta; rewrites the prompt cache)
+      --backend URL --backend-model M --backend-tools a,b
+                                  summarise long prose from these tools on your own server (lossy)
   aion replay [--since days] [--exclude name] [--dir path]
                                   what the filters would have saved on your own transcripts
   aion doctor                     check this installation`;
@@ -72,6 +76,10 @@ async function main(): Promise<number> {
         help: { type: 'boolean' },
         port: { type: 'string' },
         'pass-through': { type: 'boolean' },
+        'clear-old-tool-results': { type: 'boolean' },
+        backend: { type: 'string' },
+        'backend-model': { type: 'string' },
+        'backend-tools': { type: 'string' },
         since: { type: 'string' },
         exclude: { type: 'string', multiple: true },
         dir: { type: 'string' },
@@ -89,9 +97,14 @@ async function main(): Promise<number> {
   }
   const port = Number(values.port ?? 0);
   const days = values.since === undefined ? 0 : Number(values.since);
-  const known = ['stats', 'recall', 'audit', 'purge', 'run', 'gateway', 'replay', 'doctor'];
-  if (!known.includes(command) || ((command === 'recall' || command === 'run') && !argument) || !Number.isInteger(port) || port < 0 || port > 65535 || !(days >= 0)) {
+  const known = ['stats', 'recall', 'pin', 'unpin', 'audit', 'purge', 'run', 'gateway', 'replay', 'doctor'];
+  if (!known.includes(command) || (['recall', 'run', 'pin', 'unpin'].includes(command) && !argument) || !Number.isInteger(port) || port < 0 || port > 65535 || !(days >= 0)) {
     console.error(HELP);
+    return 2;
+  }
+  const backendParts = [values.backend, values['backend-model'], values['backend-tools']];
+  if (backendParts.some(Boolean) && (!backendParts.every(Boolean) || !/^https?:\/\//.test(values.backend!) || values['pass-through'])) {
+    console.error('A backend needs --backend http(s)://..., --backend-model and --backend-tools, and no --pass-through.');
     return 2;
   }
   if (command === 'run') return run(argument!);
@@ -113,6 +126,10 @@ async function main(): Promise<number> {
       store,
       port,
       compress: !values['pass-through'],
+      clearOld: values['clear-old-tool-results'] ?? false,
+      backend: values.backend
+        ? { url: values.backend, model: values['backend-model']!, tools: values['backend-tools']!.split(',') }
+        : undefined,
       log: (line) => console.error(line),
     });
     console.log(`Gateway listening. For a Claude Code session using an API key, set:\n  ANTHROPIC_BASE_URL=${gateway.url}\nStop with Ctrl+C.`);
@@ -122,10 +139,16 @@ async function main(): Promise<number> {
     return 0;
   }
   try {
-    if (command === 'stats') console.log(JSON.stringify({ directory: dataDirectory(), ...store.totals() }, null, 2));
+    if (command === 'stats') console.log(JSON.stringify({ directory: dataDirectory(), ...store.totals(), states: store.states() }, null, 2));
     else if (command === 'audit') for (const e of store.auditLog()) console.log(`${e.at} ${e.action} ${e.detail}`);
     else if (command === 'purge') console.log(`${store.purge(values.all ?? false)} original(s) deleted`);
-    else {
+    else if (command === 'pin' || command === 'unpin') {
+      if (!store.pin(projectId(process.cwd()), argument!, command === 'pin')) {
+        console.error('No such output for this project, or it has expired.');
+        return 1;
+      }
+      store.audit(command, argument!);
+    } else {
       const original = store.read(projectId(process.cwd()), argument!);
       if (original === undefined) {
         console.error('No such output for this project, or it has expired.');

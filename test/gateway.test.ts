@@ -7,6 +7,8 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { compress, filterableCategory } from '../src/filters/compress.js';
+import { isProse } from '../src/gateway/backend.js';
+import { addClearing } from '../src/gateway/clearing.js';
 import { startGateway } from '../src/gateway/server.js';
 import { HistoryMismatch, transform } from '../src/gateway/transform.js';
 import { holdsSecret } from '../src/policy/secrets.js';
@@ -27,9 +29,9 @@ const result = (id: string) => ({ role: 'user', content: [{ type: 'tool_result',
 const first = { model: 'm', messages: [{ role: 'user', content: 'go' }, call('a'), result('a')] };
 
 describe('transform', () => {
-  it('rewrites only new results and sends the same bytes ever after', () => {
+  it('rewrites only new results and sends the same bytes ever after', async () => {
     const store = new Store(folder());
-    const one = transform(JSON.stringify(first), 'p', store);
+    const one = await transform(JSON.stringify(first), 'p', store);
     assert.equal(one.changed, 1);
     const sent = JSON.parse(one.body);
     assert.deepEqual(sent.messages[1], first.messages[1]);
@@ -37,19 +39,19 @@ describe('transform', () => {
     assert.match(sent.messages[2].content[0].content, /^\[aion: /);
 
     const later = { model: 'm', messages: [...first.messages, call('b'), result('b')] };
-    const two = JSON.parse(transform(JSON.stringify(later), 'p', store).body);
+    const two = JSON.parse((await transform(JSON.stringify(later), 'p', store)).body);
     assert.deepEqual(two.messages.slice(0, 3), sent.messages);
     store.close();
   });
 
-  it('leaves older results it never decided on, and bodies it cannot re-encode exactly', () => {
+  it('leaves older results it never decided on, and bodies it cannot re-encode exactly', async () => {
     const store = new Store(folder());
     const old = JSON.stringify({ messages: [...first.messages, { role: 'assistant', content: 'ok' }, { role: 'user', content: 'next' }] });
-    assert.deepEqual(transform(old, 'p', store), { body: old, changed: 0 });
+    assert.deepEqual(await transform(old, 'p', store), { body: old, changed: 0 });
     const spaced = JSON.stringify(first, null, 1);
-    assert.deepEqual(transform(spaced, 'p', store), { body: spaced, changed: 0 });
-    transform(JSON.stringify(first), 'p', store);
-    assert.throws(() => transform(spaced, 'p', store), HistoryMismatch);
+    assert.deepEqual(await transform(spaced, 'p', store), { body: spaced, changed: 0 });
+    await transform(JSON.stringify(first), 'p', store);
+    await assert.rejects(transform(spaced, 'p', store), HistoryMismatch);
     store.close();
   });
 });
@@ -148,5 +150,54 @@ describe('additions', () => {
     assert.equal(out.total.shortened, 1);
     assert.ok(out.total.after < out.total.characters);
     assert.ok(!JSON.stringify(out).includes('handles case'));
+  });
+});
+
+describe('optional gateway features', () => {
+  it('adds server-side clearing without overriding the client', () => {
+    const body = JSON.stringify({ tools: [], context_management: { edits: [{ type: 'clear_thinking_20251015', keep: 'all' }] } });
+    const edits = JSON.parse(addClearing(body)!).context_management.edits;
+    assert.deepEqual(edits.map((e: { type: string }) => e.type), ['clear_thinking_20251015', 'clear_tool_uses_20250919']);
+    assert.equal(addClearing(addClearing(body)!), null);
+    assert.equal(addClearing(JSON.stringify({ messages: [] })), null);
+  });
+
+  it('summarises only listed prose, keeps the original, and falls back when the server fails', async () => {
+    const prose = Array.from({ length: 200 }, (_, i) => `The release notes mention item ${i} and describe how it behaves in daily use.`).join('\n');
+    assert.ok(isProse('WebFetch', prose));
+    for (const [tool, text] of [['Read', prose], ['WebFetch', `{${prose}`], ['WebFetch', `${prose}\nAPI_KEY=abcdefgh12345678`], ['WebFetch', `${prose}\nerror: boom`]] as const) {
+      assert.ok(!isProse(tool, text), tool);
+    }
+    let status = 200;
+    const server = http.createServer((req, res) => {
+      req.resume();
+      req.on('end', () => {
+        res.writeHead(status);
+        res.end(JSON.stringify({ choices: [{ message: { content: 'short summary' } }] }));
+      });
+    });
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+    const backend = { url: `http://127.0.0.1:${(server.address() as { port: number }).port}`, model: 'm', tools: ['WebFetch'] };
+    const body = (id: string) => JSON.stringify({ messages: [{ role: 'assistant', content: [{ type: 'tool_use', id, name: 'WebFetch', input: {} }] }, { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: prose }] }] });
+    const store = new Store(folder());
+    const out = await transform(body('x'), 'p', store, backend);
+    assert.match(out.body, /lossy summary/);
+    assert.equal(store.read('p', /handle=([0-9a-f]{32})/.exec(out.body)![1]!), prose);
+    status = 500;
+    assert.equal((await transform(body('y'), 'p', store, backend)).changed, 0);
+    server.close();
+    store.close();
+  });
+
+  it('keeps pinned originals and reports states', () => {
+    const store = new Store(folder());
+    const { handle } = store.save('p', 'Bash', 'kept', 1, 1000);
+    store.save('p', 'Bash', 'old', 1, 1000);
+    assert.ok(store.pin('p', handle, true, 2000));
+    const later = 1000 + 30 * 86_400_000;
+    assert.deepEqual(store.states(later), { compressed: 0, recalled: 0, pinned: 1, expired: 1 });
+    store.purge(false, later);
+    assert.equal(store.read('p', handle, later), 'kept');
+    store.close();
   });
 });

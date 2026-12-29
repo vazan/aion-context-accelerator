@@ -6,6 +6,8 @@ import { randomBytes } from 'node:crypto';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import https from 'node:https';
 import type { Store } from '../storage/store.ts';
+import type { Backend } from './backend.ts';
+import { addClearing, BETA } from './clearing.ts';
 import { HistoryMismatch, transform } from './transform.ts';
 
 export const UPSTREAM = 'https://api.anthropic.com';
@@ -16,6 +18,9 @@ export interface GatewayOptions {
   store: Store;
   /** false: forward every request byte for byte */
   compress: boolean;
+  /** ask the API to clear old tool results (beta) */
+  clearOld?: boolean;
+  backend?: Backend;
   port?: number;
   /** set by tests only; the command line cannot change it */
   upstream?: string;
@@ -64,9 +69,10 @@ export async function startGateway(options: GatewayOptions): Promise<Gateway> {
     let body = await readBody(req);
     if (!body) return refuse(res, 413, 'request too large');
     let changed = 0;
+    let cleared = false;
     if (messages && options.compress && !req.headers['content-encoding']) {
       try {
-        const result = transform(body.toString('utf8'), options.project, options.store);
+        const result = await transform(body.toString('utf8'), options.project, options.store, options.backend);
         if (result.changed) body = Buffer.from(result.body);
         changed = result.changed;
       } catch (error) {
@@ -75,7 +81,18 @@ export async function startGateway(options: GatewayOptions): Promise<Gateway> {
         return refuse(res, 500, 'the local ledger could not be used; restart without compression in a new session');
       }
     }
+    if (messages && options.clearOld && !req.headers['content-encoding']) {
+      const next = addClearing(body.toString('utf8'));
+      if (next) {
+        body = Buffer.from(next);
+        cleared = true;
+      }
+    }
     const headers: http.OutgoingHttpHeaders = { ...req.headers, host: upstream.host };
+    if (cleared) {
+      const betas = String(req.headers['anthropic-beta'] ?? '').split(',').map((b) => b.trim()).filter(Boolean);
+      headers['anthropic-beta'] = [...new Set([...betas, BETA])].join(',');
+    }
     for (const name of ['connection', 'keep-alive', 'proxy-authorization', 'transfer-encoding', 'content-length']) delete headers[name];
     if (req.method === 'POST') headers['content-length'] = body.length;
 

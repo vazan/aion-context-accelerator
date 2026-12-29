@@ -4,10 +4,11 @@
 
 | Command | Effect | Exit |
 |---|---|---|
-| `aion stats` | JSON totals for all projects, and the data directory | 0 |
+| `aion stats` | JSON totals for all projects, the data directory, and states: compressed, recalled, pinned, expired | 0 |
 | `aion recall <handle>` | writes the original to stdout; project = current folder | 0, or 1 if not found or expired |
 | `aion purge` | deletes expired originals | 0 |
 | `aion purge --all` | deletes every original and the gateway ledger | 0 |
+| `aion pin\|unpin <handle>` | keep an original from expiry and the size limit, or stop | 0 or 1 |
 | `aion audit` | last 50 actions: time, action, handle, sizes | 0 |
 | `aion run "<command>"` | runs it in the shell, shortens output of a supported command | the command's own |
 | `aion gateway [--port N] [--pass-through]` | proxy until Ctrl+C | 0 |
@@ -93,7 +94,7 @@ A shell command is filtered only if it is one plain command. Allowed wrappers: a
 | Omissions | each gap marked `[aion: N line(s) omitted]` |
 | Problem lines (not for `search`) | a line matching error, warning, failure, stack and similar patterns is kept, with the 8 lines after it unless one is known noise |
 | Repeated runs (`test`, `package`, `build/lint`) | 6 or more consecutive lines that differ only in numbers keep the first and last |
-| Search | first 5 matches per file, recognised as `file:line:` or `file-line-` |
+| Search | first 5 matches per file, recognised as `file:line:` |
 
 Problem detection is a fixed list of patterns in [compress.ts](../src/filters/compress.ts). A line that matters but matches none of them can be omitted.
 
@@ -114,6 +115,8 @@ Problem detection is a fixed list of patterns in [compress.ts](../src/filters/co
 | Rewritten | `tool_result` blocks of the last user message, then the same bytes on every later request |
 | Refused | a request whose earlier rewrite cannot be reproduced exactly (400); ledger unreadable (500) |
 | Request size | up to 40,000,000 bytes |
+| `--clear-old-tool-results` | adds `clear_tool_uses_20250919` with `clear_at_least` 20,000 tokens and the `context-management-2025-06-27` header, unless the client set that edit |
+| `--backend…` | prose of 8,000 to 200,000 characters from listed tools; never shell, search, read or edit tools; kept if the summary is under 60% of the size; 30 s timeout |
 
 ## Storage
 

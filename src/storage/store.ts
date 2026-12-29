@@ -7,6 +7,8 @@ import { DatabaseSync } from 'node:sqlite';
 
 export const RETENTION_DAYS = 7;
 export const LEDGER_DAYS = 30;
+/** Expiry used for pinned originals: they are neither expired nor evicted. */
+const PINNED = 8_000_000_000_000_000;
 const MAXIMUM_MEGABYTES = 200;
 const AUDIT_ROWS = 10_000;
 const DAY = 86_400_000;
@@ -78,7 +80,7 @@ export class Store {
     const handle = createHmac('sha256', this.#key).update(text).digest('hex').slice(0, 32);
     this.#db
       .prepare(`insert into original values (?, ?, ?, ?, ?, ?, ?)
-        on conflict (project, handle) do update set expires = excluded.expires`)
+        on conflict (project, handle) do update set expires = max(expires, excluded.expires)`)
       .run(project, handle, text, tool, shownCharacters, now, now + RETENTION_DAYS * DAY);
     this.audit('save', `${handle} ${tool} ${text.length}>${shownCharacters}`, now);
     this.#enforceLimit(handle);
@@ -98,11 +100,32 @@ export class Store {
       Number(this.#db.prepare('pragma page_size').get()!.page_size);
     while (used() > limit) {
       const result = this.#db
-        .prepare('delete from original where rowid in (select rowid from original where handle <> ? order by created limit 20)')
-        .run(keep);
+        .prepare('delete from original where rowid in (select rowid from original where handle <> ? and expires < ? order by created limit 20)')
+        .run(keep, PINNED);
       if (!result.changes) return;
       this.audit('evict', String(result.changes));
     }
+  }
+
+  /** Keeps an original until it is unpinned or everything is purged. */
+  pin(project: string, handle: string, pinned: boolean, now = Date.now()): boolean {
+    const result = this.#db
+      .prepare('update original set expires = ? where project = ? and handle = ? and expires > ?')
+      .run(pinned ? PINNED : now + RETENTION_DAYS * DAY, project, handle, now);
+    return result.changes > 0;
+  }
+
+  /** Where stored originals stand: only shortened, asked for again, pinned, or past retention. */
+  states(now = Date.now()): { compressed: number; recalled: number; pinned: number; expired: number } {
+    const row = this.#db
+      .prepare(`select
+        coalesce(sum(expires <= ?), 0) expired,
+        coalesce(sum(expires >= ?), 0) pinned,
+        coalesce(sum(expires > ? and expires < ? and handle in (select detail from audit where action = 'recall')), 0) recalled,
+        count(*) n from original`)
+      .get(now, PINNED, now, PINNED)!;
+    const [expired, pinned, recalled] = [Number(row.expired), Number(row.pinned), Number(row.recalled)];
+    return { compressed: Number(row.n) - expired - pinned - recalled, recalled, pinned, expired };
   }
 
   /** Sizes, handles and decisions only: never content. */

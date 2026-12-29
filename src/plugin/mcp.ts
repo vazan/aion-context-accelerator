@@ -70,7 +70,7 @@ function call(name: unknown, args: Record<string, unknown>): { text: string; isE
 
 function answer(method: string, params: any): object | undefined {
   if (method === 'initialize') {
-    return { protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'aion-context', version: '0.3.0' } };
+    return { protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'aion-context', version: '0.4.0' } };
   }
   if (method === 'ping') return {};
   if (method === 'tools/list') return { tools: TOOLS };

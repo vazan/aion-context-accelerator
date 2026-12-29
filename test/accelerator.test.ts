@@ -157,7 +157,7 @@ describe('structure', () => {
       storage: [],
       filters: ['classify'],
       context: ['filters', 'policy', 'storage'],
-      gateway: ['context', 'filters', 'storage'],
+      gateway: ['context', 'filters', 'policy', 'storage'],
       plugin: ['context', 'filters', 'storage'],
     };
     // only the gateway may open a connection

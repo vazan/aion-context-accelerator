@@ -125,6 +125,8 @@ Claude Code does not let a hook replace the output of a failed command. Run it t
 node /path/to/this/folder/dist/aion.js run "npm test"
 ```
 
+To keep an original past 7 days: `node dist/aion.js pin <handle>` (undo with `unpin`), from the project folder.
+
 ## The gateway
 
 For sessions that use an **API key** only; subscription sign-ins are refused.
@@ -136,6 +138,12 @@ node dist/aion.js gateway
 It prints an `ANTHROPIC_BASE_URL` to set for that Claude Code session. Start it from the project folder, keep it running for the whole session, and load the plugin too so that `aion_recall` works. `--pass-through` forwards everything unchanged.
 
 It binds to 127.0.0.1, sends only to api.anthropic.com, and shortens only tool results that are new in a request. Its choice is remembered for 30 days so later requests are identical. Do not run `purge --all` or add the gateway in the middle of a session.
+
+### Optional gateway features (both off by default)
+
+`--clear-old-tool-results` asks the API to clear old tool results (server-side context editing, beta). Claude Code keeps its full history and thinking stays valid, but each clearing writes the prompt cache again, and Claude may need to read something a second time. Not yet tried against the real API.
+
+`--backend http://host:8000 --backend-model <model> --backend-tools WebFetch` summarises long prose from the listed tools on a server you run (OpenAI-compatible, for example vLLM). **It is lossy.** Code, diffs, JSON, errors, secrets, file reads and shell output are never sent; the original is stored and can be recalled; on error or timeout the text is left as it was. Tested with a fake server only.
 
 ## What would it save?
 
