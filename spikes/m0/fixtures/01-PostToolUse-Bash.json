@@ -1,0 +1,15 @@
+{
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "node gen.js small",
+    "description": "Run gen.js with small argument"
+  },
+  "tool_response": {
+    "stdout": "SMALL_ORIGINAL line one\nline two",
+    "stderr": "",
+    "interrupted": false,
+    "isImage": false,
+    "noOutputExpected": false
+  }
+}

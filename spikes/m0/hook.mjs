@@ -1,0 +1,11 @@
+import {writeFileSync} from 'node:fs'; import path from 'node:path';
+const out=process.argv[2]; let raw=''; for await (const c of process.stdin) raw+=c;
+const d=JSON.parse(raw), r=d.tool_response;
+writeFileSync(path.join(out,`${Date.now()}-${d.hook_event_name}-${d.tool_name}-${process.env.SPIKE_MODE??'capture'}.json`),raw);
+if(d.hook_event_name!=='PostToolUse'||process.env.SPIKE_MODE==='capture') process.exit(0);
+let u;
+if(process.env.SPIKE_MODE==='badshape') u='AION_BADSHAPE';
+else if(typeof r?.stdout==='string') u={...r,stdout:'AION_REPLACED'};
+else if(typeof r?.content==='string') u={...r,content:'AION_REPLACED'};
+else if(Array.isArray(r?.filenames)) u={...r,filenames:['AION_REPLACED']};
+if(u!==undefined) console.log(JSON.stringify({hookSpecificOutput:{hookEventName:'PostToolUse',updatedToolOutput:u}}));

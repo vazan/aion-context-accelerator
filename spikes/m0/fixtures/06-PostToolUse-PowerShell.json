@@ -1,0 +1,14 @@
+{
+  "hook_event_name": "PostToolUse",
+  "tool_name": "PowerShell",
+  "tool_input": {
+    "command": "node gen.js small",
+    "description": "Run gen.js with small argument in PowerShell"
+  },
+  "tool_response": {
+    "stdout": "SMALL_ORIGINAL line one\nline two",
+    "stderr": "",
+    "interrupted": false,
+    "isImage": false
+  }
+}

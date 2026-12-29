@@ -1,0 +1,17 @@
+{
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "node gen.js big",
+    "description": "Run gen.js with big argument"
+  },
+  "tool_response": {
+    "stdout": "<30000 chars>",
+    "stderr": "",
+    "interrupted": false,
+    "isImage": false,
+    "noOutputExpected": false,
+    "persistedOutputPath": "<path>",
+    "persistedOutputSize": 69000
+  }
+}

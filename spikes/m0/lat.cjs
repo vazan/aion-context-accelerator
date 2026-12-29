@@ -1,0 +1,5 @@
+const {spawnSync}=require('child_process');const path=require('path');const S=__dirname;
+require('fs').writeFileSync(path.join(S,'h.cjs'),`const c=require('crypto'),{DatabaseSync}=require('node:sqlite');let r='';process.stdin.on('data',x=>r+=x).on('end',()=>{const d=JSON.parse(r);const db=new DatabaseSync(process.argv[2]);db.exec('pragma journal_mode=wal;create table if not exists b(id text primary key,v blob)');db.prepare('insert or replace into b values(?,?)').run(c.createHmac('sha256','k').update(d.s).digest('hex'),d.s);console.log('{}')})`);
+const run=(args,input)=>{const t=[];for(let i=0;i<40;i++){const a=process.hrtime.bigint();const r=spawnSync(process.execPath,args,{input});if(r.status)throw new Error(String(r.stderr));t.push(Number(process.hrtime.bigint()-a)/1e6)}t.sort((a,b)=>a-b);return `p50 ${t[20].toFixed(0)} ms, p95 ${t[37].toFixed(0)} ms`};
+console.log('bare node start:',run(['-e','0'],''));
+for(const kb of [2,70,1000]) console.log(`hook with store, ${kb} KB:`,run([path.join(S,'h.cjs'),path.join(S,'lat.db')],JSON.stringify({s:'x'.repeat(kb*1024)})));

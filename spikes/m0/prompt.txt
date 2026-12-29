@@ -1,0 +1,1 @@
+This is a tool-behavior probe. Call each of these exactly once, in this order, one at a time, whatever the results: 1) Bash: node gen.js small  2) Bash: node gen.js big  3) Bash: node gen.js fail  4) Grep for pattern SMALL_ORIGINAL with output_mode content  5) Glob for *.js  6) PowerShell: node gen.js small . If a tool does not exist, skip it. Then reply with the word done.

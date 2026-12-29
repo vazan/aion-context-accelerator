@@ -1,0 +1,10 @@
+{
+  "hook_event_name": "PostToolUseFailure",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "node gen.js fail",
+    "description": "Run gen.js with fail argument"
+  },
+  "error": "Exit code 3\nFAIL_ORIGINAL test output\nError: boom",
+  "is_interrupt": false
+}
