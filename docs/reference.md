@@ -13,7 +13,9 @@
 | `aion run "<command>"` | runs it in the shell, shortens output of a supported command | the command's own |
 | `aion gateway [--port N] [--pass-through]` | proxy until Ctrl+C | 0 |
 | `aion replay [--since days] [--exclude name] [--dir path]` | JSON: results, shortened, characters, after | 0, 1 if no folder |
-| `aion doctor` | checks Node, built files, store | 0 or 1 |
+| `aion doctor` | checks Node, built files, store, settings files | 0 or 1 |
+| `aion config` | JSON: settings in force in this folder, and files not understood | 0 |
+| `aion filter -- "<command>"` | reads output on stdin and writes it, shortened if supported; used by the wrapping hook | 0 |
 | `aion`, `aion --help` | help | 0 |
 | unknown command or option, `recall` without handle | help on stderr | 2 |
 
@@ -56,6 +58,10 @@ Declared in [plugin.json](../.claude-plugin/plugin.json). Newline-delimited JSON
 
 Returns lines as `N: text`. A result is capped at 20,000 characters and ends with the `from_line` to continue from. For a single longer line it answers with the `from_char` to use.
 
+### `aion_search`
+
+`query` (string, required): case-sensitive text to find in this project's stored originals. Returns up to 10 originals, newest first, each with its handle and up to 5 matching lines.
+
 ### `aion_stats`
 
 No arguments. Returns `outputs`, `originalCharacters`, `shownCharacters` for the current project, including expired entries not yet purged.
@@ -67,9 +73,24 @@ Declared in [hooks/hooks.json](../hooks/hooks.json), 10 s timeout.
 | Event | Matcher | Action |
 |---|---|---|
 | `SessionStart` | all | purge expired originals |
+| `PreToolUse` | `Bash` | only with `wrapFailedCommands`: rewrite a single `test`, `build/lint` or `package` command to `set -o pipefail; <command> 2>&1 \| node … filter -- '<command>'`. No permission decision is returned. Skipped: background runs, commands starting with `cd` |
 | `PostToolUse` | `Bash`, `PowerShell`, `Grep` | store the original, return `updatedToolOutput` |
 
 The replacement keeps the tool's own shape: only `stdout` (`Bash`, `PowerShell`) or `content` (`Grep`) changes. Input above 5,000,000 characters is ignored. Skipped: results with `persistedOutputPath`, `interrupted` or `isImage`; `Grep` modes other than `content`. Any error leaves the output unchanged and writes only the error's name to stderr; the exit code stays 0.
+
+## Settings file
+
+`aion.config.json` in the data directory (user), then in the project root. A UTF-8 BOM is accepted.
+
+| Key | Type | Default | Project file may |
+|---|---|---|---|
+| `enabled` | boolean | true | only turn off |
+| `retentionDays` | number > 0 | 7 | only shorten |
+| `maxStoreMb` | number > 0 | 200 | only lower (`AION_MAX_STORE_MB` overrides both) |
+| `skipCommands` | list of command beginnings | [] | only add |
+| `wrapFailedCommands` | boolean | false | only turn off |
+
+Invalid JSON, an unknown key or a wrong value turns shortening off until fixed.
 
 ## Command classification
 
@@ -94,7 +115,7 @@ A shell command is filtered only if it is one plain command. Allowed wrappers: a
 | Omissions | each gap marked `[aion: N line(s) omitted]` |
 | Problem lines (not for `search`) | a line matching error, warning, failure, stack and similar patterns is kept, with the 8 lines after it unless one is known noise |
 | Repeated runs (`test`, `package`, `build/lint`) | 6 or more consecutive lines that differ only in numbers keep the first and last |
-| Search | first 5 matches per file, recognised as `file:line:` |
+| Search | first 5 matches per file, recognised as `file:line:`; the line numbers left out are listed at the end |
 
 Problem detection is a fixed list of patterns in [compress.ts](../src/filters/compress.ts). A line that matters but matches none of them can be omitted.
 

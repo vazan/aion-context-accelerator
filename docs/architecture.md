@@ -1,6 +1,6 @@
 # Architecture
 
-One TypeScript package, ESM, no runtime dependencies. It has two independent parts that share only `classify.ts`.
+One TypeScript package, ESM, no runtime dependencies. The plugin and gateway share the filter path; the report is separate and shares `classify.ts` with them (`aion replay` also reuses `transcripts.ts`).
 
 ## Modules
 
@@ -8,7 +8,9 @@ One TypeScript package, ESM, no runtime dependencies. It has two independent par
 |---|---|
 | `src/plugin/hook.ts` | hook process: read payload, fail open |
 | `src/plugin/replace.ts` | decide whether to replace a result, and build the replacement |
-| `src/plugin/mcp.ts` | MCP server: recall and stats |
+| `src/plugin/mcp.ts` | MCP server: recall, search and stats |
+| `src/plugin/wrap.ts` | opt-in command rewrite |
+| `src/policy/config.ts` | settings files |
 | `src/context/shrink.ts` | check, compress, store, mark: shared by hook, wrapper and gateway |
 | `src/gateway/` | loopback proxy and request rewrite |
 | `src/replay.ts` | offline benchmark over transcripts |
@@ -47,7 +49,7 @@ flowchart TD
 3. **Fail open.** An error never blocks a tool call or alters its output.
 4. **When unsure, do nothing.** Unrecognised commands, shapes and formats pass through.
 5. **Keep it deterministic.** The same input gives the same text.
-6. **No network except the gateway,** which talks to one fixed upstream.
+6. **No network except the gateway,** which talks to one fixed upstream and, only if `--backend` is set, to that summariser ([backend.ts](../src/gateway/backend.ts)).
 
 ## Report data flow
 
@@ -55,4 +57,4 @@ flowchart TD
 
 ## Decisions
 
-The scope was cut from a full accelerator (gateway, paging, packages) after measurement showed a small ceiling for tool-output compression. See [plan](04-plan.md) (D6) and [findings](07-m0-findings.md). Implementation then resumed for the hook and MCP path only (D7, [state](state/EXECUTION-STATE.json)). What is built and what is missing is tracked in [traceability](state/TRACEABILITY.md).
+The scope was cut from a full accelerator (gateway, paging, packages) after measurement showed a small ceiling for tool-output compression. See [plan](04-plan.md) (D6) and [findings](07-m0-findings.md). Implementation then resumed: the hook and MCP path, then the gateway, wrapper and replay (D7, [state](state/EXECUTION-STATE.json)). What is built and what is missing is tracked in [traceability](state/TRACEABILITY.md).

@@ -28,6 +28,7 @@ Tests create temporary folders and do not use your data directory or transcripts
 |---|---|
 | `test/accelerator.test.ts` | filters, secrets, store, hook and MCP processes, fail-open behavior, import directions |
 | `test/gateway.test.ts` | gateway, request rewrite, clearing, summariser, pinning, JSON filter, store limit, wrapper, replay |
+| `test/config.test.ts` | settings, wrapping hook, search |
 | `test/report.test.ts` | counting, pricing, classification, privacy of output, command line |
 
 ## Linux check

@@ -33,8 +33,7 @@
     "GitHub CI (account billing limit)",
     "publishing (needs approval)",
     "dependency tracking (only for client-side eviction)",
-    "filtering of chained and piped commands (measured potential about 0.4%)",
-    "reference, French and wiki pages do not yet describe 0.5.0"
+    "filtering of chained and piped commands (measured potential about 0.4%)"
   ],
   "open_decisions": [
     "D4"

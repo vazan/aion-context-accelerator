@@ -1,5 +1,7 @@
 # Documentation
 
+[Version française](fr/README.md)
+
 ## Current: describes the code in `src/`
 
 | Page | For |
@@ -17,10 +19,11 @@ Pages 02, 03 and 06 are design targets that are only partly built; [traceability
 | Page | Content |
 |---|---|
 | [01 Upstream audit](01-upstream-audit.md) | projects and licenses reviewed |
-| [02 Specification](02-specification.md) | the full design, including a gateway and other parts that are not built |
+| [02 Specification](02-specification.md) | the full design; parts of it are not built |
 | [03 Threat model](03-threat-model.md) | threats for the full design; [security](security.md) covers what is implemented |
 | [04 Plan](04-plan.md) | milestones and acceptance criteria |
 | [05 Benchmark protocol](05-benchmark-protocol.md) | how savings would be measured; never run |
 | [06 Operations](06-operations.md) | planned install and rollback; the [user guide](user-guide.md) covers what works today |
 | [07 M0 findings](07-m0-findings.md) | measured hook behavior and token shares |
+| [08 A/B benchmark](08-benchmark.md) | synthetic plugin off/on comparison |
 | [State](state/EXECUTION-STATE.json), [traceability](state/TRACEABILITY.md) | project state and decisions |
