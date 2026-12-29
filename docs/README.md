@@ -26,4 +26,5 @@ Pages 02, 03 and 06 are design targets that are only partly built; [traceability
 | [06 Operations](06-operations.md) | planned install and rollback; the [user guide](user-guide.md) covers what works today |
 | [07 M0 findings](07-m0-findings.md) | measured hook behavior and token shares |
 | [08 A/B benchmark](08-benchmark.md) | synthetic plugin off/on comparison |
+| [09 Subagent routing](09-routing.md) | cost and quality of running subagents on cheaper models |
 | [State](state/EXECUTION-STATE.json), [traceability](state/TRACEABILITY.md) | project state and decisions |

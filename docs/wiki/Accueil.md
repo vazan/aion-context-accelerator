@@ -2,7 +2,7 @@
 
 # AION Context Accelerator
 
-Outils locaux pour Claude Code. Sans télémétrie ni dépendance à l'exécution. Version 0.5.0.
+Outils locaux pour Claude Code. Sans télémétrie ni dépendance à l'exécution. Version 0.6.0.
 
 | Outil | Rôle | Page |
 |---|---|---|

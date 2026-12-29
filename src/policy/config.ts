@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { MODELS, type Rules } from './routing.ts';
 
 export interface Config {
   enabled: boolean;
@@ -13,10 +14,12 @@ export interface Config {
   skipCommands: string[];
   /** rewrite test, build and package commands so that failing output is shortened too */
   wrapFailedCommands: boolean;
+  /** model per subagent type; only the user's own file can set it */
+  subagentModels: Rules;
 }
 
 export const FILE = 'aion.config.json';
-export const DEFAULTS: Config = { enabled: true, retentionDays: 7, maxStoreMb: 200, skipCommands: [], wrapFailedCommands: false };
+export const DEFAULTS: Config = { enabled: true, retentionDays: 7, maxStoreMb: 200, skipCommands: [], wrapFailedCommands: false, subagentModels: {} };
 
 const positive = (value: unknown): boolean => typeof value === 'number' && value > 0 && Number.isFinite(value);
 const VALID: Record<keyof Config, (value: unknown) => boolean> = {
@@ -25,6 +28,7 @@ const VALID: Record<keyof Config, (value: unknown) => boolean> = {
   maxStoreMb: positive,
   skipCommands: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string' && x.length > 0),
   wrapFailedCommands: (v) => typeof v === 'boolean',
+  subagentModels: (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every((m) => (MODELS as readonly unknown[]).includes(m)),
 };
 
 /** null: there is a file and it is not usable. */
@@ -61,6 +65,8 @@ export function loadConfig(userDirectory: string, projectDirectory: string): Con
     maxStoreMb: Math.min(user.maxStoreMb, project.maxStoreMb ?? Infinity),
     skipCommands: [...user.skipCommands, ...(project.skipCommands ?? [])],
     wrapFailedCommands: user.wrapFailedCommands && project.wrapFailedCommands !== false,
+    // a repository must not pick the model; an empty object in its file turns routing off there
+    subagentModels: project.subagentModels && !Object.keys(project.subagentModels).length ? {} : user.subagentModels,
     problems,
   };
 }

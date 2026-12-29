@@ -2,7 +2,7 @@
 
 # AION Context Accelerator
 
-Local tools for Claude Code. No telemetry, no runtime dependencies. Version 0.5.0.
+Local tools for Claude Code. No telemetry, no runtime dependencies. Version 0.6.0.
 
 | Tool | What it does | Page |
 |---|---|---|

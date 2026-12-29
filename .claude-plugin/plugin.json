@@ -1,6 +1,6 @@
 {
   "name": "aion-context",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Shortens noisy command output locally and keeps the original recoverable. No network, no telemetry.",
   "license": "Apache-2.0",
   "mcpServers": {

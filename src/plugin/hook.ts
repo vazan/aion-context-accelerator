@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig, skipped } from '../policy/config.ts';
 import { dataDirectory, projectId, Store } from '../storage/store.ts';
 import { replacement, type HookPayload } from './replace.ts';
+import { routed } from './route.ts';
 import { wrapped } from './wrap.ts';
 
 const MAXIMUM_INPUT = 5_000_000;
@@ -25,7 +26,8 @@ async function main(): Promise<void> {
     }
     if (!config.enabled) return;
     if (payload.hook_event_name === 'PreToolUse') {
-      const input = wrapped(payload as Parameters<typeof wrapped>[0], fileURLToPath(new URL('../aion.js', import.meta.url)), config);
+      const call = payload as Parameters<typeof wrapped>[0];
+      const input = routed(call, config) ?? wrapped(call, fileURLToPath(new URL('../aion.js', import.meta.url)), config);
       if (input) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: input } }));
       return;
     }

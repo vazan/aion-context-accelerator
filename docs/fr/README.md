@@ -2,7 +2,7 @@
 
 [English version](../README.md)
 
-Outils locaux pour Claude Code, sans télémétrie ni dépendance à l'exécution. Seule la passerelle, facultative, ouvre une connexion. Version décrite : 0.5.0.
+Outils locaux pour Claude Code, sans télémétrie ni dépendance à l'exécution. Seule la passerelle, facultative, ouvre une connexion. Version décrite : 0.6.0.
 
 | Outil | Rôle |
 |---|---|
@@ -28,8 +28,8 @@ Les documents de conception et les mesures (`docs/01` à `docs/08`) n'existent q
 
 | Système | Node | Vérifié |
 |---|---|---|
-| Windows x64 | 22 | typage, 41 tests, build ; installation et retrait du plugin ; plugin et passerelle avec Claude Code 2.1.358 (passerelle face à une fausse API locale) |
-| Linux x64, Debian bookworm (Docker) | 22, 24 | installation propre, typage, 41 tests, build ; tests aussi sans réseau |
+| Windows x64 | 22 | typage, 45 tests, build ; installation et retrait du plugin ; plugin et passerelle avec Claude Code 2.1.358 (passerelle face à une fausse API locale) |
+| Linux x64, Debian bookworm (Docker) | 22, 24 | installation propre, typage, 45 tests, build ; tests aussi sans réseau |
 | macOS, ARM64, Node 24 sous Windows | | non testé |
 
 Source : le [README du projet](../../README.md#status). Licence Apache-2.0.

@@ -129,6 +129,22 @@ Un fichier invalide désactive le raccourcissement jusqu'à correction ; `node d
 
 Claude peut aussi chercher dans les originaux avec l'outil `aion_search`, et les recherches raccourcies indiquent les numéros de ligne omis.
 
+## Choisir le modèle des sous-agents
+
+Désactivé par défaut. Dans **votre** fichier de réglages :
+
+```json
+{ "subagentModels": { "*": "sonnet", "Explore": "haiku" } }
+```
+
+Les clés sont des noms de types de sous-agents, `*` accepté ; la plus précise l'emporte. Un modèle demandé dans l'appel est conservé. Une règle **remplace le modèle défini par l'agent lui-même** : ne nommez que les agents à changer. Un fichier de projet ne peut pas choisir les modèles ; `"subagentModels": {}` y désactive le routage.
+
+```sh
+node dist/aion.js route --since 14
+```
+
+montre ce que vos règles auraient coûté sur vos transcriptions. Le calcul reprend les mêmes jetons et ne dit rien de la qualité : voir [la mesure](../09-routing.md) (en anglais).
+
 ## La passerelle
 
 Réservée aux sessions avec **clé d'API** ; les connexions par abonnement sont refusées.

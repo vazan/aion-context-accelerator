@@ -147,6 +147,22 @@ A file with invalid JSON, an unknown key or a wrong value turns shortening off u
 
 Claude can also search the stored originals with the `aion_search` tool, and shortened searches list the line numbers of the matches left out.
 
+## Choose the model of subagents
+
+Off by default. In **your** settings file:
+
+```json
+{ "subagentModels": { "*": "sonnet", "Explore": "haiku" } }
+```
+
+Keys are subagent type names, `*` allowed; the most specific wins. A model asked for in the call is kept. A rule **overrides the model set in an agent's own definition**, so name only the agents you want to change. A project file cannot set models; `"subagentModels": {}` there turns routing off.
+
+```sh
+node dist/aion.js route --since 14
+```
+
+shows what your rules would have cost on your transcripts. It reprices the same tokens and says nothing about quality: see [the measurement](09-routing.md).
+
 ## The gateway
 
 For sessions that use an **API key** only; subscription sign-ins are refused.

@@ -10,6 +10,7 @@ import { filterableCategory } from './filters/compress.ts';
 import { startGateway } from './gateway/server.ts';
 import { loadConfig, skipped, type Config } from './policy/config.ts';
 import { replay } from './replay.ts';
+import { estimate } from './routing.ts';
 import { dataDirectory, projectId, Store } from './storage/store.ts';
 
 const HELP = `aion: local context tools for Claude Code
@@ -27,6 +28,8 @@ const HELP = `aion: local context tools for Claude Code
                                   summarise long prose from these tools on your own server (lossy)
   aion replay [--since days] [--exclude name] [--dir path]
                                   what the filters would have saved on your own transcripts
+  aion route [--since days] [--exclude name] [--dir path]
+                                  what your subagentModels rules would have cost on your own transcripts
   aion doctor                     check this installation
   aion config                     the settings in force in this folder`;
 
@@ -119,7 +122,7 @@ async function main(): Promise<number> {
   }
   const port = Number(values.port ?? 0);
   const days = values.since === undefined ? 0 : Number(values.since);
-  const known = ['stats', 'recall', 'pin', 'unpin', 'audit', 'purge', 'run', 'gateway', 'replay', 'doctor', 'filter', 'config'];
+  const known = ['stats', 'recall', 'pin', 'unpin', 'audit', 'purge', 'run', 'gateway', 'replay', 'doctor', 'filter', 'config', 'route'];
   if (!known.includes(command) || (['recall', 'run', 'pin', 'unpin', 'filter'].includes(command) && !argument) || !Number.isInteger(port) || port < 0 || port > 65535 || !(days >= 0)) {
     console.error(HELP);
     return 2;
@@ -136,14 +139,18 @@ async function main(): Promise<number> {
     return 0;
   }
   if (command === 'doctor') return doctor();
-  if (command === 'replay') {
-    const config = process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), '.claude');
-    const directory = values.dir ?? path.join(config, 'projects');
+  if (command === 'replay' || command === 'route') {
+    const claudeHome = process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), '.claude');
+    const directory = values.dir ?? path.join(claudeHome, 'projects');
     if (!existsSync(directory)) {
       console.error('Transcript folder not found.');
       return 1;
     }
-    console.log(JSON.stringify(await replay(directory, values.exclude, days ? Date.now() - days * 86_400_000 : 0), null, 2));
+    const since = days ? Date.now() - days * 86_400_000 : 0;
+    const rules = config().subagentModels;
+    if (command === 'route' && !Object.keys(rules).length) console.error('No subagentModels rules are set; this shows current cost by agent type.');
+    const result = command === 'replay' ? await replay(directory, values.exclude, since) : await estimate(directory, rules, values.exclude, since);
+    console.log(JSON.stringify(result, null, 2));
     return 0;
   }
   const settings = config();

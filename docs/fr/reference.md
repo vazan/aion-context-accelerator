@@ -16,6 +16,7 @@
 | `aion gateway [--port N] [--pass-through]` | proxy jusqu'à Ctrl+C | 0 |
 | `aion replay [--since jours] [--exclude nom] [--dir chemin]` | JSON : résultats, raccourcis, caractères avant et après | 0, 1 si dossier absent |
 | `aion doctor` | vérifie Node, les fichiers construits, le stockage et les fichiers de réglages ([aion.ts](../../src/aion.ts)) | 0 ou 1 |
+| `aion route [--since jours] [--exclude nom] [--dir chemin]` | JSON : coût enregistré et recalculé par type d'agent selon `subagentModels` | 0, 1 si dossier absent |
 | `aion config` | JSON : réglages en vigueur dans ce dossier, et fichiers non compris | 0 |
 | `aion filter -- "<commande>"` | lit une sortie sur l'entrée standard et l'écrit, raccourcie si prise en charge ; utilisée par le hook d'enveloppe | 0 |
 | `aion`, `aion --help` | aide | 0 |
@@ -73,6 +74,7 @@ Déclaré dans [hooks.json](../../hooks/hooks.json), délai de 10 s.
 | Événement | Outils | Action |
 |---|---|---|
 | `SessionStart` | tous | efface les originaux expirés |
+| `PreToolUse` | `Agent`, `Task` | seulement avec `subagentModels` : ajoute `model` à un appel qui n'en a pas ; `fork` n'est pas modifié |
 | `PreToolUse` | `Bash` | seulement avec `wrapFailedCommands` : réécrit une commande unique `test`, `build/lint` ou `package` en `set -o pipefail; <commande> 2>&1 \| node … filter -- '<commande>'`. Aucune décision de permission n'est renvoyée. Exclus : exécutions en arrière-plan, commandes commençant par `cd` |
 | `PostToolUse` | `Bash`, `PowerShell`, `Grep` | stocke l'original, renvoie `updatedToolOutput` |
 
@@ -89,6 +91,7 @@ La forme du résultat est conservée : seul `stdout` ou `content` change. Entré
 | `maxStoreMb` | nombre > 0 | 200 | seulement réduire (`AION_MAX_STORE_MB` l'emporte) |
 | `skipCommands` | liste de débuts de commande | [] | seulement ajouter |
 | `wrapFailedCommands` | booléen | false | seulement désactiver |
+| `subagentModels` | motif de type d'agent → `haiku`, `sonnet`, `opus`, `fable` | {} | seulement désactiver avec `{}` |
 
 Un JSON invalide, une clé inconnue ou une mauvaise valeur désactive le raccourcissement jusqu'à correction.
 

@@ -14,6 +14,7 @@
 | `aion gateway [--port N] [--pass-through]` | proxy until Ctrl+C | 0 |
 | `aion replay [--since days] [--exclude name] [--dir path]` | JSON: results, shortened, characters, after | 0, 1 if no folder |
 | `aion doctor` | checks Node, built files, store, settings files | 0 or 1 |
+| `aion route [--since days] [--exclude name] [--dir path]` | JSON: recorded and repriced cost by agent type under `subagentModels` | 0, 1 if no folder |
 | `aion config` | JSON: settings in force in this folder, and files not understood | 0 |
 | `aion filter -- "<command>"` | reads output on stdin and writes it, shortened if supported; used by the wrapping hook | 0 |
 | `aion`, `aion --help` | help | 0 |
@@ -73,6 +74,7 @@ Declared in [hooks/hooks.json](../hooks/hooks.json), 10 s timeout.
 | Event | Matcher | Action |
 |---|---|---|
 | `SessionStart` | all | purge expired originals |
+| `PreToolUse` | `Agent`, `Task` | only with `subagentModels`: add `model` to a call that has none; `fork` is left alone |
 | `PreToolUse` | `Bash` | only with `wrapFailedCommands`: rewrite a single `test`, `build/lint` or `package` command to `set -o pipefail; <command> 2>&1 \| node … filter -- '<command>'`. No permission decision is returned. Skipped: background runs, commands starting with `cd` |
 | `PostToolUse` | `Bash`, `PowerShell`, `Grep` | store the original, return `updatedToolOutput` |
 
@@ -89,6 +91,7 @@ The replacement keeps the tool's own shape: only `stdout` (`Bash`, `PowerShell`)
 | `maxStoreMb` | number > 0 | 200 | only lower (`AION_MAX_STORE_MB` overrides both) |
 | `skipCommands` | list of command beginnings | [] | only add |
 | `wrapFailedCommands` | boolean | false | only turn off |
+| `subagentModels` | agent type pattern → `haiku`, `sonnet`, `opus`, `fable` | {} | only turn off with `{}` |
 
 Invalid JSON, an unknown key or a wrong value turns shortening off until fixed.
 

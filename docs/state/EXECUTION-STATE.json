@@ -2,7 +2,7 @@
   "project": "AION Context Accelerator",
   "updated": "2026-12-29",
   "mode": "implementation",
-  "milestone": "0.5.0: configuration, wrapping hook, search",
+  "milestone": "0.6.0: subagent model routing",
   "done": [
     "upstream audit",
     "specification draft 0.1",
@@ -22,7 +22,8 @@
     "0.3.0: gateway, wrapper, JSON filter, size limit, audit, replay, bundle, SBOM; 32 tests; Linux Node 22 and 24",
     "synthetic A/B benchmark, Haiku and Sonnet, 100 runs",
     "0.4.0: opt-in server-side clearing and summariser backend, pin, states; 35 tests",
-    "0.5.0: aion.config.json, opt-in PreToolUse wrapper, aion_search, omitted match line numbers; 41 tests"
+    "0.5.0: aion.config.json, opt-in PreToolUse wrapper, aion_search, omitted match line numbers; 41 tests",
+    "0.6.0: subagentModels routing, aion route, routing benchmark; 45 tests"
   ],
   "not_done": [
     "gateway and clearing against the real API (needs an API key)",
@@ -33,12 +34,13 @@
     "GitHub CI (account billing limit)",
     "publishing (needs approval)",
     "dependency tracking (only for client-side eviction)",
-    "filtering of chained and piped commands (measured potential about 0.4%)"
+    "filtering of chained and piped commands (measured potential about 0.4%)",
+    "routing quality on long tasks and real repositories"
   ],
   "open_decisions": [
     "D4"
   ],
-  "next": "operator validation on the real API",
+  "next": "operator chooses routing rules",
   "approvals_required": [
     "publish package",
     "create public repository",
