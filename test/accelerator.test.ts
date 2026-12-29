@@ -158,7 +158,7 @@ describe('structure', () => {
       filters: ['classify'],
       context: ['filters', 'policy', 'storage'],
       gateway: ['context', 'filters', 'policy', 'storage'],
-      plugin: ['context', 'filters', 'storage'],
+      plugin: ['context', 'filters', 'policy', 'storage'],
     };
     // only the gateway may open a connection
     for (const file of readdirSync(script('../../src'), { recursive: true, encoding: 'utf8' })) {

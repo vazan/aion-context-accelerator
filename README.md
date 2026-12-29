@@ -52,12 +52,12 @@ claude --plugin-dir "/path/to/this/folder"
 
 ## Status
 
-Version 0.4.0. Not published as a package.
+Version 0.5.0. Not published as a package.
 
 | System | Node | Checked |
 |---|---|---|
-| Windows x64 | 22 | type-check, 35 tests, build; plugin install and removal; plugin and gateway with Claude Code 2.1.358 (gateway against a local fake API) |
-| Linux x64, Debian bookworm (Docker) | 22, 24 | clean install, type-check, 35 tests, build; tests again with the network off |
+| Windows x64 | 22 | type-check, 41 tests, build; plugin install and removal; plugin and gateway with Claude Code 2.1.358 (gateway against a local fake API) |
+| Linux x64, Debian bookworm (Docker) | 22, 24 | clean install, type-check, 41 tests, build; tests again with the network off |
 | macOS, ARM64, Node 24 on Windows | | not tested |
 
 Repeat the Linux check with [test.Dockerfile](test.Dockerfile). The [CI workflow](.github/workflows/ci.yml) is manual and has never run (GitHub Actions billing limit).

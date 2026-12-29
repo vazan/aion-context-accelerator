@@ -60,6 +60,28 @@ function noiseFilter(category: Category, lines: string[]): boolean[] {
   return drop;
 }
 
+/** "6-9, 12" for [6,7,8,9,12] */
+const ranges = (numbers: number[]): string => {
+  const out: string[] = [];
+  for (let i = 0; i < numbers.length; ) {
+    let j = i;
+    while (numbers[j + 1] === numbers[j]! + 1) j++;
+    out.push(i === j ? String(numbers[i]) : `${numbers[i]}-${numbers[j]}`);
+    i = j + 1;
+  }
+  return out.join(', ');
+};
+
+/** Says where the omitted matches are, so one can be asked for. */
+function omittedMatches(lines: string[], drop: boolean[]): string[] {
+  const files = new Map<string, number[]>();
+  lines.forEach((line, i) => {
+    const match = drop[i] ? /^((?:[A-Za-z]:)?[^:]+?):(\d+):/.exec(line) : null;
+    if (match) files.set(match[1]!, [...(files.get(match[1]!) ?? []), Number(match[2])]);
+  });
+  return [...files].map(([file, numbers]) => `[aion: more matches in ${file} at lines ${ranges(numbers)}]`);
+}
+
 /** grep and ripgrep output: the first matches of each file are kept. */
 function searchFilter(lines: string[]): boolean[] {
   const seen = new Map<string, number>();
@@ -118,6 +140,7 @@ export function compress(category: Kind, input: string): Compressed | null {
     shownLines++;
   });
   flush();
+  if (category === 'search') out.push(...omittedMatches(lines, drop));
   const text = out.join('\n');
   if (text.length > input.length * (1 - MINIMUM_SAVING)) return null;
   return { text, totalLines: lines.length, shownLines };

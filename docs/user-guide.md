@@ -127,6 +127,26 @@ node /path/to/this/folder/dist/aion.js run "npm test"
 
 To keep an original past 7 days: `node dist/aion.js pin <handle>` (undo with `unpin`), from the project folder.
 
+### Or wrap commands automatically
+
+With `"wrapFailedCommands": true` in **your** settings file (below), single test, build and package commands run by the `Bash` tool are rewritten to pipe their output through `aion filter`, so failing output is shortened too. The exit status is kept; stderr is merged into stdout. It is off by default because it changes what your permission rules see: a rule such as `Bash(npm test:*)` no longer covers the whole command, so you are asked, and a non-interactive run denies it. `PowerShell` and commands starting with `cd` are not wrapped.
+
+## Settings
+
+`aion.config.json` in the data directory (yours), then in the project root. `node dist/aion.js config`, run from the project, shows what is in force.
+
+| Key | Default | A project file may |
+|---|---|---|
+| `enabled` | true | only turn off |
+| `retentionDays` | 7 | only shorten |
+| `maxStoreMb` | 200 | only lower |
+| `skipCommands` (list of command beginnings) | [] | only add |
+| `wrapFailedCommands` | false | only turn off |
+
+A file with invalid JSON, an unknown key or a wrong value turns shortening off until it is fixed; `node dist/aion.js doctor` names it.
+
+Claude can also search the stored originals with the `aion_search` tool, and shortened searches list the line numbers of the matches left out.
+
 ## The gateway
 
 For sessions that use an **API key** only; subscription sign-ins are refused.

@@ -22,6 +22,11 @@ const TOOLS = [
     },
   },
   {
+    name: 'aion_search',
+    description: 'Find text in the stored originals of this project. Returns handles and matching lines.',
+    inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+  },
+  {
     name: 'aion_stats',
     description: 'How many outputs were shortened in this project and by how many characters.',
     inputSchema: { type: 'object', properties: {} },
@@ -57,10 +62,21 @@ function recall(store: Store, args: Record<string, unknown>): { text: string; is
   return { text: out || 'No matching lines.' };
 }
 
+function search(store: Store, query: unknown): { text: string; isError?: boolean } {
+  if (typeof query !== 'string' || !query) return { text: 'Give a text to look for.', isError: true };
+  store.audit('search', String(query.length));
+  const found = store.search(project, query).map(({ handle, tool, text }) => {
+    const hits = text.split('\n').flatMap((line, i) => (line.includes(query) ? [`  ${i + 1}: ${line.slice(0, 300)}`] : []));
+    return [`handle=${handle} ${tool}, ${hits.length} matching line(s)`, ...hits.slice(0, 5)].join('\n');
+  });
+  return { text: found.join('\n').slice(0, MAXIMUM_CHARACTERS) || 'Nothing found.' };
+}
+
 function call(name: unknown, args: Record<string, unknown>): { text: string; isError?: boolean } {
   const store = new Store();
   try {
     if (name === 'aion_recall') return recall(store, args);
+    if (name === 'aion_search') return search(store, args.query);
     if (name === 'aion_stats') return { text: JSON.stringify(store.totals(project)) };
     return { text: 'Unknown tool.', isError: true };
   } finally {
@@ -70,7 +86,7 @@ function call(name: unknown, args: Record<string, unknown>): { text: string; isE
 
 function answer(method: string, params: any): object | undefined {
   if (method === 'initialize') {
-    return { protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'aion-context', version: '0.4.0' } };
+    return { protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'aion-context', version: '0.5.0' } };
   }
   if (method === 'ping') return {};
   if (method === 'tools/list') return { tools: TOOLS };

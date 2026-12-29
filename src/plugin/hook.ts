@@ -1,6 +1,9 @@
 /** Hook entry point. It fails open: whatever goes wrong, the tool's own output stands. */
-import { projectId, Store } from '../storage/store.ts';
+import { fileURLToPath } from 'node:url';
+import { loadConfig, skipped } from '../policy/config.ts';
+import { dataDirectory, projectId, Store } from '../storage/store.ts';
 import { replacement, type HookPayload } from './replace.ts';
+import { wrapped } from './wrap.ts';
 
 const MAXIMUM_INPUT = 5_000_000;
 
@@ -11,15 +14,24 @@ async function main(): Promise<void> {
     if (raw.length > MAXIMUM_INPUT) return;
   }
   const payload = JSON.parse(raw) as HookPayload & { cwd?: string };
+  const directory = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
+  const config = loadConfig(dataDirectory(), directory);
   let store: Store | undefined;
-  const open = (): Store => (store ??= new Store());
+  const open = (): Store => (store ??= new Store(dataDirectory(), config));
   try {
     if (payload.hook_event_name === 'SessionStart') {
       open().purge();
       return;
     }
-    const project = projectId(process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd());
-    const updated = replacement(payload, project, open);
+    if (!config.enabled) return;
+    if (payload.hook_event_name === 'PreToolUse') {
+      const input = wrapped(payload as Parameters<typeof wrapped>[0], fileURLToPath(new URL('../aion.js', import.meta.url)), config);
+      if (input) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: input } }));
+      return;
+    }
+    const command = payload.tool_input?.command;
+    if (typeof command === 'string' && skipped(command, config)) return;
+    const updated = replacement(payload, projectId(directory), open);
     if (updated) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: updated } }));
   } finally {
     store?.close();

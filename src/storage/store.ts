@@ -45,8 +45,12 @@ export interface Totals {
 export class Store {
   #db: DatabaseSync;
   #key: Buffer;
+  #retentionDays: number;
+  #maxMegabytes: number;
 
-  constructor(directory: string = dataDirectory()) {
+  constructor(directory: string = dataDirectory(), limits: { retentionDays?: number; maxStoreMb?: number } = {}) {
+    this.#retentionDays = limits.retentionDays ?? RETENTION_DAYS;
+    this.#maxMegabytes = Number(process.env.AION_MAX_STORE_MB) || limits.maxStoreMb || MAXIMUM_MEGABYTES;
     mkdirSync(directory, { recursive: true, mode: 0o700 });
     const keyFile = path.join(directory, 'key');
     try {
@@ -81,7 +85,7 @@ export class Store {
     this.#db
       .prepare(`insert into original values (?, ?, ?, ?, ?, ?, ?)
         on conflict (project, handle) do update set expires = max(expires, excluded.expires)`)
-      .run(project, handle, text, tool, shownCharacters, now, now + RETENTION_DAYS * DAY);
+      .run(project, handle, text, tool, shownCharacters, now, now + this.#retentionDays * DAY);
     this.audit('save', `${handle} ${tool} ${text.length}>${shownCharacters}`, now);
     this.#enforceLimit(handle);
     return { handle };
@@ -94,7 +98,7 @@ export class Store {
 
   /** Drops the oldest originals while the database holds more than the limit. The newest is always kept. */
   #enforceLimit(keep: string): void {
-    const limit = (Number(process.env.AION_MAX_STORE_MB) || MAXIMUM_MEGABYTES) * 1_048_576;
+    const limit = this.#maxMegabytes * 1_048_576;
     const used = (): number =>
       (Number(this.#db.prepare('pragma page_count').get()!.page_count) - Number(this.#db.prepare('pragma freelist_count').get()!.freelist_count)) *
       Number(this.#db.prepare('pragma page_size').get()!.page_size);
@@ -111,7 +115,7 @@ export class Store {
   pin(project: string, handle: string, pinned: boolean, now = Date.now()): boolean {
     const result = this.#db
       .prepare('update original set expires = ? where project = ? and handle = ? and expires > ?')
-      .run(pinned ? PINNED : now + RETENTION_DAYS * DAY, project, handle, now);
+      .run(pinned ? PINNED : now + this.#retentionDays * DAY, project, handle, now);
     return result.changes > 0;
   }
 
@@ -149,6 +153,14 @@ export class Store {
 
   ledgerPut(project: string, key: string, text: string, now = Date.now()): void {
     this.#db.prepare('insert or ignore into ledger values (?, ?, ?, ?)').run(project, key, text, now + LEDGER_DAYS * DAY);
+  }
+
+  /** Stored originals of this project holding the text, newest first. */
+  search(project: string, query: string, now = Date.now()): { handle: string; tool: string; text: string }[] {
+    return this.#db
+      .prepare('select handle, tool, text from original where project = ? and expires > ? and instr(text, ?) > 0 order by created desc limit 10')
+      .all(project, now, query)
+      .map((row) => ({ handle: String(row.handle), tool: String(row.tool), text: String(row.text) }));
   }
 
   totals(project?: string): Totals {

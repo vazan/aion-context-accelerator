@@ -2,7 +2,7 @@
   "project": "AION Context Accelerator",
   "updated": "2026-12-29",
   "mode": "implementation",
-  "milestone": "0.4.0: specification built except items listed in not_done",
+  "milestone": "0.5.0: configuration, wrapping hook, search",
   "done": [
     "upstream audit",
     "specification draft 0.1",
@@ -21,7 +21,8 @@
     "aion-context plugin 0.2: filters, store, hook, MCP recall, CLI; 24 tests; end-to-end run on Windows",
     "0.3.0: gateway, wrapper, JSON filter, size limit, audit, replay, bundle, SBOM; 32 tests; Linux Node 22 and 24",
     "synthetic A/B benchmark, Haiku and Sonnet, 100 runs",
-    "0.4.0: opt-in server-side clearing and summariser backend, pin, states; 35 tests"
+    "0.4.0: opt-in server-side clearing and summariser backend, pin, states; 35 tests",
+    "0.5.0: aion.config.json, opt-in PreToolUse wrapper, aion_search, omitted match line numbers; 41 tests"
   ],
   "not_done": [
     "gateway and clearing against the real API (needs an API key)",
@@ -32,7 +33,8 @@
     "GitHub CI (account billing limit)",
     "publishing (needs approval)",
     "dependency tracking (only for client-side eviction)",
-    "automatic wrapping of failed or chained commands (measured potential about 1%)"
+    "filtering of chained and piped commands (measured potential about 0.4%)",
+    "reference, French and wiki pages do not yet describe 0.5.0"
   ],
   "open_decisions": [
     "D4"

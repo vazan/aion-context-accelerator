@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util';
 import { shrink } from './context/shrink.ts';
 import { filterableCategory } from './filters/compress.ts';
 import { startGateway } from './gateway/server.ts';
+import { loadConfig, skipped, type Config } from './policy/config.ts';
 import { replay } from './replay.ts';
 import { dataDirectory, projectId, Store } from './storage/store.ts';
 
@@ -26,7 +27,33 @@ const HELP = `aion: local context tools for Claude Code
                                   summarise long prose from these tools on your own server (lossy)
   aion replay [--since days] [--exclude name] [--dir path]
                                   what the filters would have saved on your own transcripts
-  aion doctor                     check this installation`;
+  aion doctor                     check this installation
+  aion config                     the settings in force in this folder`;
+
+const config = (): Config & { problems: string[] } => loadConfig(dataDirectory(), process.cwd());
+const openStore = (): Store => new Store(dataDirectory(), config());
+
+/** The shortened text, or null to print the original. Never throws. */
+function shortened(command: string, text: string, store: () => Store): string | null {
+  try {
+    const settings = config();
+    const kind = settings.enabled && !skipped(command, settings) ? filterableCategory(command) : null;
+    return kind ? shrink(kind, text, projectId(process.cwd()), 'run', store) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Used by the wrapper hook at the end of a pipe. */
+async function filter(command: string): Promise<number> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  const raw = Buffer.concat(chunks);
+  let store: Store | undefined;
+  process.stdout.write(shortened(command, raw.toString('utf8'), () => (store ??= openStore())) ?? raw);
+  store?.close();
+  return 0;
+}
 
 function run(command: string): number {
   const done = spawnSync(command, { shell: true, encoding: 'utf8', maxBuffer: 20_000_000, stdio: ['inherit', 'pipe', 'pipe'] });
@@ -34,16 +61,9 @@ function run(command: string): number {
     console.error(`aion: ${done.error.message}`);
     return 1;
   }
-  const kind = filterableCategory(command);
   let store: Store | undefined;
   for (const [text, stream] of [[done.stdout, process.stdout], [done.stderr, process.stderr]] as const) {
-    let shown: string | null = null;
-    try {
-      if (kind) shown = shrink(kind, text, projectId(process.cwd()), 'run', () => (store ??= new Store()));
-    } catch {
-      // the original is printed instead
-    }
-    stream.write(shown ?? text);
+    stream.write(shortened(command, text, () => (store ??= openStore())) ?? text);
   }
   store?.close();
   return done.status ?? 1;
@@ -62,6 +82,8 @@ function doctor(): number {
   } catch {
     checks.push([`store usable in ${dataDirectory()}`, false]);
   }
+  const broken = config().problems;
+  checks.push([broken.length ? `configuration (not understood: ${broken.join(', ')})` : 'configuration', !broken.length]);
   for (const [name, ok] of checks) console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`);
   return checks.every(([, ok]) => ok) ? 0 : 1;
 }
@@ -97,8 +119,8 @@ async function main(): Promise<number> {
   }
   const port = Number(values.port ?? 0);
   const days = values.since === undefined ? 0 : Number(values.since);
-  const known = ['stats', 'recall', 'pin', 'unpin', 'audit', 'purge', 'run', 'gateway', 'replay', 'doctor'];
-  if (!known.includes(command) || (['recall', 'run', 'pin', 'unpin'].includes(command) && !argument) || !Number.isInteger(port) || port < 0 || port > 65535 || !(days >= 0)) {
+  const known = ['stats', 'recall', 'pin', 'unpin', 'audit', 'purge', 'run', 'gateway', 'replay', 'doctor', 'filter', 'config'];
+  if (!known.includes(command) || (['recall', 'run', 'pin', 'unpin', 'filter'].includes(command) && !argument) || !Number.isInteger(port) || port < 0 || port > 65535 || !(days >= 0)) {
     console.error(HELP);
     return 2;
   }
@@ -108,6 +130,11 @@ async function main(): Promise<number> {
     return 2;
   }
   if (command === 'run') return run(argument!);
+  if (command === 'filter') return filter(argument!);
+  if (command === 'config') {
+    console.log(JSON.stringify(config(), null, 2));
+    return 0;
+  }
   if (command === 'doctor') return doctor();
   if (command === 'replay') {
     const config = process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), '.claude');
@@ -119,13 +146,14 @@ async function main(): Promise<number> {
     console.log(JSON.stringify(await replay(directory, values.exclude, days ? Date.now() - days * 86_400_000 : 0), null, 2));
     return 0;
   }
-  const store = new Store();
+  const settings = config();
+  const store = openStore();
   if (command === 'gateway') {
     const gateway = await startGateway({
       project: projectId(process.cwd()),
       store,
       port,
-      compress: !values['pass-through'],
+      compress: !values['pass-through'] && settings.enabled,
       clearOld: values['clear-old-tool-results'] ?? false,
       backend: values.backend
         ? { url: values.backend, model: values['backend-model']!, tools: values['backend-tools']!.split(',') }
