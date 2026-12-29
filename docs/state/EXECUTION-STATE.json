@@ -16,12 +16,13 @@
     "M0: tool-output share on consented sessions",
     "D6: file-read investigation and Read replacement probe",
     "D6: context-length and cache-rewrite measurement",
-    "usage report 0.1 with tests"
+    "usage report 0.1 with tests",
+    "clean Linux x64 build and tests in Docker, Node 22 and 24"
   ],
   "not_done": [
-    "macOS, ARM64 and Node 24 runs",
-    "CI workflow written, never run (needs a push)",
-    "publishing (needs approval)",
+    "macOS, ARM64 and Node 24 on Windows",
+    "GitHub CI (blocked by account billing limit)",
+    "publishing a package (needs approval)",
     "accelerator M1-M7 (dropped, D6)"
   ],
   "open_decisions": [
@@ -39,5 +40,6 @@
     "D2": "no subscription pass-through in 1.0",
     "D6": "usage report only; accelerator not built",
     "D3": "Node >=22.17"
-  }
+  },
+  "remote": "private: github.com/vazan/aion-context-accelerator"
 }

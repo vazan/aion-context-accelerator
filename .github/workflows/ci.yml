@@ -1,7 +1,7 @@
 name: ci
+# Manual only, to spare Actions minutes. Local Linux check: see test.Dockerfile.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

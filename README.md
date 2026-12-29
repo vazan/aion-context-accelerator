@@ -32,7 +32,14 @@ To remove it, delete this folder. It stores nothing elsewhere.
 
 ## Status
 
-`pnpm test` passed on Windows x64, Ubuntu x64 and Alpine x64 with Node 22; the Linux runs used the output compiled on Windows. macOS, ARM64 and Node 24 are untested; the [CI workflow](.github/workflows/ci.yml) covers them but has never run. Nothing is published.
+| System | Node | Checked |
+|---|---|---|
+| Linux x64, Debian bookworm (Docker) | 22, 24 | clean install, type-check, 11 tests, build |
+| Windows x64 | 22 | fresh clone: install, type-check, 11 tests, build |
+| Alpine x64 (Docker) | 22 | 11 tests, on output compiled on Windows |
+| macOS, ARM64, Node 24 on Windows | | not tested |
+
+Repeat the Linux check with [test.Dockerfile](test.Dockerfile). The [CI workflow](.github/workflows/ci.yml) is manual and has never run (GitHub Actions billing limit). Nothing is published as a package.
 
 Apache-2.0. No runtime dependencies; TypeScript (Apache-2.0) and @types/node (MIT) are used to build.
 
