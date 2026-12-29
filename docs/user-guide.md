@@ -179,7 +179,7 @@ It binds to 127.0.0.1, sends only to api.anthropic.com, and shortens only tool r
 
 `--clear-old-tool-results` asks the API to clear old tool results (server-side context editing, beta). Claude Code keeps its full history and thinking stays valid, but each clearing writes the prompt cache again, and Claude may need to read something a second time. Not yet tried against the real API.
 
-`--backend http://host:8000 --backend-model <model> --backend-tools WebFetch` summarises long prose from the listed tools on a server you run (OpenAI-compatible, for example vLLM). **It is lossy.** Code, diffs, JSON, errors, secrets, file reads and shell output are never sent; the original is stored and can be recalled; on error or timeout the text is left as it was. Tested with a fake server only.
+`--backend http://host:8000 --backend-model <model> --backend-tools WebFetch` summarises long prose from the listed tools on a server you run (OpenAI-compatible, for example vLLM). **It is lossy.** Code, diffs, JSON, errors, secrets, file reads and shell output are never sent; the original is stored and can be recalled; on error or timeout the text is left as it was. If the server needs a key, add `--backend-key` to type it hidden, or set `AION_BACKEND_API_KEY`; it is held in memory only. Check the server first with `node dist/aion.js backend-test --backend <url> --backend-model <model> --backend-key`, which sends a made-up text. Over plain `http`, the key and the text cross your network unencrypted.
 
 ## What would it save?
 

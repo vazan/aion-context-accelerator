@@ -161,7 +161,7 @@ Elle écoute sur 127.0.0.1, n'envoie qu'à api.anthropic.com et ne raccourcit qu
 
 `--clear-old-tool-results` demande à l'API d'effacer les anciens résultats d'outils (bêta). Claude Code garde son historique complet, mais chaque effacement réécrit le cache d'invite, et Claude peut devoir relire quelque chose. Non essayé avec la vraie API.
 
-`--backend http://hôte:8000 --backend-model <modèle> --backend-tools WebFetch` résume la prose longue des outils listés sur un serveur que vous gérez (compatible OpenAI, par exemple vLLM). **C'est avec perte.** Code, diffs, JSON, erreurs, secrets, lectures de fichiers et sorties du shell ne sont jamais envoyés ; l'original est conservé et rappelable ; en cas d'erreur ou de délai dépassé, le texte reste intact. Testé avec un faux serveur seulement.
+`--backend http://hôte:8000 --backend-model <modèle> --backend-tools WebFetch` résume la prose longue des outils listés sur un serveur que vous gérez (compatible OpenAI, par exemple vLLM). **C'est avec perte.** Code, diffs, JSON, erreurs, secrets, lectures de fichiers et sorties du shell ne sont jamais envoyés ; l'original est conservé et rappelable ; en cas d'erreur ou de délai dépassé, le texte reste intact. Si le serveur exige une clé, ajoutez `--backend-key` pour la saisir masquée, ou définissez `AION_BACKEND_API_KEY` ; elle reste en mémoire seulement. Vérifiez d'abord le serveur avec `node dist/aion.js backend-test --backend <url> --backend-model <modèle> --backend-key`, qui envoie un texte inventé. En `http` simple, la clé et le texte circulent en clair sur votre réseau.
 
 ## Combien cela économiserait-il ?
 

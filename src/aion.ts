@@ -5,8 +5,10 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { askSecret } from './ask.ts';
 import { shrink } from './context/shrink.ts';
 import { filterableCategory } from './filters/compress.ts';
+import { summarise, type Backend } from './gateway/backend.ts';
 import { startGateway } from './gateway/server.ts';
 import { loadConfig, skipped, type Config } from './policy/config.ts';
 import { replay } from './replay.ts';
@@ -26,6 +28,9 @@ const HELP = `aion: local context tools for Claude Code
       --clear-old-tool-results    ask the API to clear old tool results (beta; rewrites the prompt cache)
       --backend URL --backend-model M --backend-tools a,b
                                   summarise long prose from these tools on your own server (lossy)
+      --backend-key               ask for the server's API key (hidden; or set AION_BACKEND_API_KEY)
+  aion backend-test --backend URL --backend-model M [--backend-key]
+                                  send a made-up text to your server and say what came back
   aion replay [--since days] [--exclude name] [--dir path]
                                   what the filters would have saved on your own transcripts
   aion route [--since days] [--exclude name] [--dir path]
@@ -72,6 +77,16 @@ function run(command: string): number {
   return done.status ?? 1;
 }
 
+async function testBackend(backend: Backend): Promise<number> {
+  const sample = Array.from({ length: 80 }, (_, i) => `Section ${i + 1} of this made-up handbook repeats that the office opens at nine and that visitors sign the register.`).join('\n');
+  let reason = 'no usable answer';
+  const started = Date.now();
+  const summary = await summarise(backend, sample, (why) => (reason = why));
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  console.log(summary ? `ok: ${sample.length} characters summarised to ${summary.length} in ${seconds} s` : `FAIL after ${seconds} s: ${reason}`);
+  return summary ? 0 : 1;
+}
+
 function doctor(): number {
   const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const [major, minor] = process.versions.node.split('.').map(Number) as [number, number];
@@ -105,6 +120,7 @@ async function main(): Promise<number> {
         backend: { type: 'string' },
         'backend-model': { type: 'string' },
         'backend-tools': { type: 'string' },
+        'backend-key': { type: 'boolean' },
         since: { type: 'string' },
         exclude: { type: 'string', multiple: true },
         dir: { type: 'string' },
@@ -122,10 +138,19 @@ async function main(): Promise<number> {
   }
   const port = Number(values.port ?? 0);
   const days = values.since === undefined ? 0 : Number(values.since);
-  const known = ['stats', 'recall', 'pin', 'unpin', 'audit', 'purge', 'run', 'gateway', 'replay', 'doctor', 'filter', 'config', 'route'];
+  const known = ['stats', 'recall', 'pin', 'unpin', 'audit', 'purge', 'run', 'gateway', 'replay', 'doctor', 'filter', 'config', 'route', 'backend-test'];
   if (!known.includes(command) || (['recall', 'run', 'pin', 'unpin', 'filter'].includes(command) && !argument) || !Number.isInteger(port) || port < 0 || port > 65535 || !(days >= 0)) {
     console.error(HELP);
     return 2;
+  }
+  const backendKey = async (): Promise<string | undefined> =>
+    values['backend-key'] ? await askSecret('API key of your model server (hidden): ') : process.env.AION_BACKEND_API_KEY;
+  if (command === 'backend-test') {
+    if (!/^https?:\/\//.test(values.backend ?? '') || !values['backend-model']) {
+      console.error('Give --backend http(s)://... and --backend-model.');
+      return 2;
+    }
+    return testBackend({ url: values.backend!, model: values['backend-model'], tools: [], apiKey: await backendKey() });
   }
   const backendParts = [values.backend, values['backend-model'], values['backend-tools']];
   if (backendParts.some(Boolean) && (!backendParts.every(Boolean) || !/^https?:\/\//.test(values.backend!) || values['pass-through'])) {
@@ -163,7 +188,7 @@ async function main(): Promise<number> {
       compress: !values['pass-through'] && settings.enabled,
       clearOld: values['clear-old-tool-results'] ?? false,
       backend: values.backend
-        ? { url: values.backend, model: values['backend-model']!, tools: values['backend-tools']!.split(',') }
+        ? { url: values.backend, model: values['backend-model']!, tools: values['backend-tools']!.split(','), apiKey: await backendKey() }
         : undefined,
       log: (line) => console.error(line),
     });

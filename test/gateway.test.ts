@@ -7,7 +7,7 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { compress, filterableCategory } from '../src/filters/compress.js';
-import { isProse } from '../src/gateway/backend.js';
+import { isProse, summarise } from '../src/gateway/backend.js';
 import { addClearing } from '../src/gateway/clearing.js';
 import { startGateway } from '../src/gateway/server.js';
 import { HistoryMismatch, transform } from '../src/gateway/transform.js';
@@ -169,7 +169,10 @@ describe('optional gateway features', () => {
       assert.ok(!isProse(tool, text), tool);
     }
     let status = 200;
+    const seen: { url?: string; authorization?: string } = {};
     const server = http.createServer((req, res) => {
+      seen.url = req.url;
+      seen.authorization = req.headers.authorization;
       req.resume();
       req.on('end', () => {
         res.writeHead(status);
@@ -183,6 +186,13 @@ describe('optional gateway features', () => {
     const out = await transform(body('x'), 'p', store, backend);
     assert.match(out.body, /lossy summary/);
     assert.equal(store.read('p', /handle=([0-9a-f]{32})/.exec(out.body)![1]!), prose);
+    const keyed = { ...backend, url: `${backend.url}/v1/`, apiKey: 'test-only-key' };
+    assert.equal(await summarise(keyed, prose), 'short summary');
+    assert.deepEqual(seen, { url: '/v1/chat/completions', authorization: 'Bearer test-only-key' });
+    status = 401;
+    let reason = '';
+    assert.equal(await summarise(keyed, prose, (why) => (reason = why)), null);
+    assert.equal(reason, 'HTTP 401');
     status = 500;
     assert.equal((await transform(body('y'), 'p', store, backend)).changed, 0);
     server.close();
