@@ -1,7 +1,7 @@
 {
   "name": "aion-context",
-  "version": "0.2.0",
-  "description": "Local tool-output compression for Claude Code with recoverable originals, and a token usage report. No network, no telemetry.",
+  "version": "0.3.0",
+  "description": "Local context tools for Claude Code: tool-output compression with recoverable originals, an API-key gateway, and a usage report. No telemetry.",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -17,14 +17,17 @@
     "dist",
     ".claude-plugin",
     "hooks",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE",
+    "sbom.cdx.json"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.check.json",
     "pretest": "tsc -p tsconfig.test.json",
     "test": "node --test \"build/test/*.test.js\"",
-    "report": "tsc -p tsconfig.json && node dist/cli.js"
+    "report": "tsc -p tsconfig.json && node dist/cli.js",
+    "bundle": "tsc -p tsconfig.json && node scripts/bundle.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

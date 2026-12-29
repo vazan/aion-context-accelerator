@@ -16,6 +16,7 @@ const TOOLS = [
         from_line: { type: 'integer', minimum: 1 },
         to_line: { type: 'integer', minimum: 1 },
         contains: { type: 'string', description: 'only lines containing this text' },
+        from_char: { type: 'integer', minimum: 0, description: 'read from this character offset, for very long lines' },
       },
       required: ['handle'],
     },
@@ -30,6 +31,13 @@ const TOOLS = [
 function recall(store: Store, args: Record<string, unknown>): { text: string; isError?: boolean } {
   const original = typeof args.handle === 'string' ? store.read(project, args.handle) : undefined;
   if (original === undefined) return { text: 'No such output for this project, or it has expired.', isError: true };
+  store.audit('recall', args.handle as string);
+  if (Number.isInteger(args.from_char)) {
+    const start = Math.max(0, args.from_char as number);
+    const end = Math.min(original.length, start + MAXIMUM_CHARACTERS);
+    const more = end < original.length ? `\n[aion: ${original.length - end} characters left; ask again with from_char=${end}]` : '';
+    return { text: original.slice(start, end) + more };
+  }
   const lines = original.split('\n');
   const from = Number.isInteger(args.from_line) ? Math.max(1, args.from_line as number) : 1;
   const to = Number.isInteger(args.to_line) ? Math.min(lines.length, args.to_line as number) : lines.length;
@@ -39,6 +47,10 @@ function recall(store: Store, args: Record<string, unknown>): { text: string; is
     const line = lines[i - 1]!;
     if (wanted && !line.includes(wanted)) continue;
     const next = `${i}: ${line}\n`;
+    if (!out && next.length > MAXIMUM_CHARACTERS) {
+      const at = lines.slice(0, i - 1).reduce((n, l) => n + l.length + 1, 0);
+      return { text: `[aion: line ${i} is too long; ask again with from_char=${at}]` };
+    }
     if (out.length + next.length > MAXIMUM_CHARACTERS) return { text: `${out}[aion: stopped at line ${i - 1} of ${lines.length}; ask again with from_line=${i}]` };
     out += next;
   }
@@ -58,7 +70,7 @@ function call(name: unknown, args: Record<string, unknown>): { text: string; isE
 
 function answer(method: string, params: any): object | undefined {
   if (method === 'initialize') {
-    return { protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'aion-context', version: '0.2.0' } };
+    return { protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'aion-context', version: '0.3.0' } };
   }
   if (method === 'ping') return {};
   if (method === 'tools/list') return { tools: TOOLS };

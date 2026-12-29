@@ -1,13 +1,14 @@
 # AION Context Accelerator
 
-Two local tools for Claude Code, with no network calls, no telemetry and no runtime dependencies:
+Local tools for Claude Code, with no telemetry and no runtime dependencies. Only the optional gateway opens a connection:
 
 | Tool | What it does |
 |---|---|
 | **Plugin** `aion-context` | Shortens noisy command output before the model reads it, and keeps the original for 7 days so it can be recalled |
+| **Gateway** `aion gateway` | Optional loopback proxy for API-key sessions; shortens new tool results, including failed commands |
 | **Report** `aion-report` | Shows where your Claude Code tokens and API-equivalent cost go, from the transcripts on your machine |
 
-Expect modest savings from the plugin. On the operator's own sessions, tool-output compression was estimated to save [about 4% of API-equivalent cost, 6% at most](docs/07-m0-findings.md). No saving has been measured with the plugin.
+**Expect very little from the plugin.** Replayed offline over the operator's own transcripts (21,412 tool results), the filters would have removed **0.16% of tool result characters**: 68.5% of those characters come from chained or piped commands and 25% from file reads, both left alone on purpose. Run `node dist/aion.js replay` to measure your own ([findings](docs/07-m0-findings.md)).
 
 ## Quick start
 
@@ -24,7 +25,15 @@ Usage report:
 node dist/cli.js --since 14
 ```
 
-Plugin, for one session (run from the project you want to work in):
+Plugin, installed (undo with `claude plugin uninstall aion-context@aion`):
+
+```sh
+pnpm run bundle
+claude plugin marketplace add "/path/to/this/folder/release"
+claude plugin install aion-context@aion
+```
+
+Plugin, for one session only (run from the project you want to work in):
 
 ```sh
 claude --plugin-dir "/path/to/this/folder"
@@ -43,12 +52,12 @@ claude --plugin-dir "/path/to/this/folder"
 
 ## Status
 
-Version 0.2.0. Not published as a package.
+Version 0.3.0. Not published as a package.
 
 | System | Node | Checked |
 |---|---|---|
-| Windows x64 | 22 | type-check, 24 tests, build, plugin in a real Claude Code 2.1.358 session |
-| Linux x64, Debian bookworm (Docker) | 22, 24 | clean install, type-check, 24 tests, build |
+| Windows x64 | 22 | type-check, 32 tests, build; plugin install and removal; plugin and gateway with Claude Code 2.1.358 (gateway against a local fake API) |
+| Linux x64, Debian bookworm (Docker) | 22, 24 | clean install, type-check, 32 tests, build; tests again with the network off |
 | macOS, ARM64, Node 24 on Windows | | not tested |
 
 Repeat the Linux check with [test.Dockerfile](test.Dockerfile). The [CI workflow](.github/workflows/ci.yml) is manual and has never run (GitHub Actions billing limit).

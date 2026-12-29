@@ -6,6 +6,9 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 export const RETENTION_DAYS = 7;
+export const LEDGER_DAYS = 30;
+const MAXIMUM_MEGABYTES = 200;
+const AUDIT_ROWS = 10_000;
 const DAY = 86_400_000;
 
 export function dataDirectory(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string {
@@ -61,7 +64,12 @@ export class Store {
         project text not null, handle text not null, text text not null,
         tool text not null, shown integer not null, created integer not null, expires integer not null,
         primary key (project, handle)
-      );`);
+      );
+      create table if not exists ledger (
+        project text not null, key text not null, text text not null, expires integer not null,
+        primary key (project, key)
+      );
+      create table if not exists audit (at integer not null, action text not null, detail text not null);`);
     if (process.platform !== 'win32') chmodSync(file, 0o600);
   }
 
@@ -72,12 +80,52 @@ export class Store {
       .prepare(`insert into original values (?, ?, ?, ?, ?, ?, ?)
         on conflict (project, handle) do update set expires = excluded.expires`)
       .run(project, handle, text, tool, shownCharacters, now, now + RETENTION_DAYS * DAY);
+    this.audit('save', `${handle} ${tool} ${text.length}>${shownCharacters}`, now);
+    this.#enforceLimit(handle);
     return { handle };
   }
 
   read(project: string, handle: string, now = Date.now()): string | undefined {
     const row = this.#db.prepare('select text from original where project = ? and handle = ? and expires > ?').get(project, handle, now);
     return row?.text as string | undefined;
+  }
+
+  /** Drops the oldest originals while the database holds more than the limit. The newest is always kept. */
+  #enforceLimit(keep: string): void {
+    const limit = (Number(process.env.AION_MAX_STORE_MB) || MAXIMUM_MEGABYTES) * 1_048_576;
+    const used = (): number =>
+      (Number(this.#db.prepare('pragma page_count').get()!.page_count) - Number(this.#db.prepare('pragma freelist_count').get()!.freelist_count)) *
+      Number(this.#db.prepare('pragma page_size').get()!.page_size);
+    while (used() > limit) {
+      const result = this.#db
+        .prepare('delete from original where rowid in (select rowid from original where handle <> ? order by created limit 20)')
+        .run(keep);
+      if (!result.changes) return;
+      this.audit('evict', String(result.changes));
+    }
+  }
+
+  /** Sizes, handles and decisions only: never content. */
+  audit(action: string, detail: string, now = Date.now()): void {
+    this.#db.prepare('insert into audit values (?, ?, ?)').run(now, action, detail);
+    this.#db.prepare('delete from audit where rowid <= (select max(rowid) from audit) - ?').run(AUDIT_ROWS);
+  }
+
+  auditLog(limit = 50): { at: string; action: string; detail: string }[] {
+    return this.#db
+      .prepare('select at, action, detail from audit order by rowid desc limit ?')
+      .all(limit)
+      .reverse()
+      .map((row) => ({ at: new Date(Number(row.at)).toISOString(), action: String(row.action), detail: String(row.detail) }));
+  }
+
+  /** What the gateway decided to send for a tool result, so later requests send the same thing. */
+  ledgerGet(project: string, key: string): string | undefined {
+    return this.#db.prepare('select text from ledger where project = ? and key = ?').get(project, key)?.text as string | undefined;
+  }
+
+  ledgerPut(project: string, key: string, text: string, now = Date.now()): void {
+    this.#db.prepare('insert or ignore into ledger values (?, ?, ?, ?)').run(project, key, text, now + LEDGER_DAYS * DAY);
   }
 
   totals(project?: string): Totals {
@@ -88,8 +136,12 @@ export class Store {
 
   /** Deletes expired originals, or every original when `all` is set. */
   purge(all = false, now = Date.now()): number {
-    const result = all ? this.#db.prepare('delete from original').run() : this.#db.prepare('delete from original where expires <= ?').run(now);
-    if (result.changes) this.#db.exec('pragma wal_checkpoint(truncate); vacuum;');
+    const remove = (table: string) =>
+      all ? this.#db.prepare(`delete from ${table}`).run() : this.#db.prepare(`delete from ${table} where expires <= ?`).run(now);
+    const result = remove('original');
+    const ledger = remove('ledger');
+    if (result.changes) this.audit('purge', String(result.changes), now);
+    if (result.changes || ledger.changes) this.#db.exec('pragma wal_checkpoint(truncate); vacuum;');
     return Number(result.changes);
   }
 

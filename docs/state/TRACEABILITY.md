@@ -2,16 +2,20 @@
 
 Update a row only with evidence that exists.
 
-**2026-12-29, later:** the operator asked to continue implementation. Built:
+**2026-12-29, completion pass (version 0.3.0):**
 
-| Requirement | State | Gaps |
+| Requirement | State | Not done, and why |
 |---|---|---|
-| ACA-02 | modules as folders with a tested import direction | not separate pnpm packages |
-| ACA-04 | git, package, test, build and search filters | no JSON filter; diffs never touched |
-| ACA-05 | keyed, project-scoped SQLite store with expiry and purge | no page states, dependency tracking, size cap |
-| ACA-08 | plugin: PostToolUse hook, MCP recall, loaded with `--plugin-dir` and exercised in Claude Code 2.1.358 on Windows | no command wrapper; not tried on Linux or macOS in Claude Code |
-| ACA-12 | secret pass-through, no network imports, fail open | no audit log; egress not tested with network blocked |
-| ACA-03, 06, 11 | not built | gateway, cache policy, benchmarks |
+| ACA-02 | folders with a tested import direction | separate pnpm packages: deliberately not, a plugin cannot resolve workspace packages without an install step (D8) |
+| ACA-03 | gateway: pass-through and ledger rewrite; tested against a fake upstream and with Claude Code 2.1.358 | never run against the real API (needs a paid API key); Anthropic Messages only |
+| ACA-04 | git, package, test, build, search, JSON filters; wrapper for failed commands | chained and piped commands left alone; optional model backend not built (no endpoint, lossy) |
+| ACA-05 | store with expiry, size limit, purge, recall | page states and dependency tracking: only needed for history eviction, which is not done (F1) |
+| ACA-06 | nothing is rewritten once sent; cache rewrites reported by `aion-report` | no eviction, per spec default |
+| ACA-08 | hook, MCP, wrapper, doctor; install and removal verified in a temporary profile on Windows | not tried with Claude Code on Linux or macOS |
+| ACA-11 | offline replay: 0.16% of tool result characters on the operator's transcripts | task-quality and cost benchmark with model calls (needs budget) |
+| ACA-12 | secret pass-through, audit log, loopback and one upstream, tests pass with network off (Linux) | store not encrypted; detection incomplete |
+| ACA-13 | bundle, `pnpm pack`, LICENSE, NOTICE, SBOM | publishing (needs approval) |
+| PLAT | Windows x64, Linux x64 | macOS, ARM64 untested; GitHub CI blocked by billing |
 
 Earlier entry: **2026-12-29:** scope reduced (D6). ACA-03 to ACA-06, ACA-08 and ACA-11 are dropped. What exists:
 

@@ -9,6 +9,9 @@ One TypeScript package, ESM, no runtime dependencies. It has two independent par
 | `src/plugin/hook.ts` | hook process: read payload, fail open |
 | `src/plugin/replace.ts` | decide whether to replace a result, and build the replacement |
 | `src/plugin/mcp.ts` | MCP server: recall and stats |
+| `src/context/shrink.ts` | check, compress, store, mark: shared by hook, wrapper and gateway |
+| `src/gateway/` | loopback proxy and request rewrite |
+| `src/replay.ts` | offline benchmark over transcripts |
 | `src/filters/compress.ts` | deterministic compression and its guarantees |
 | `src/policy/secrets.ts` | secret detector |
 | `src/storage/store.ts` | SQLite store, handles, project identity, retention |
@@ -20,7 +23,7 @@ One TypeScript package, ESM, no runtime dependencies. It has two independent par
 | `src/render.ts` | text output |
 | `src/cli.ts` | `aion-report` command |
 
-A test enforces these imports: `policy` and `storage` import no sibling module, `filters` only `classify`, `plugin` only `filters`, `policy` and `storage`.
+A test enforces the import directions (`context` uses `filters`, `policy`, `storage`; `gateway` and `plugin` use `context` and below) and that only `gateway` can open a connection.
 
 ## Plugin data flow
 
@@ -44,7 +47,7 @@ flowchart TD
 3. **Fail open.** An error never blocks a tool call or alters its output.
 4. **When unsure, do nothing.** Unrecognised commands, shapes and formats pass through.
 5. **Keep it deterministic.** The same input gives the same text.
-6. **No network.** Neither part opens a connection.
+6. **No network except the gateway,** which talks to one fixed upstream.
 
 ## Report data flow
 

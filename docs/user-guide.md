@@ -27,7 +27,17 @@ Go to the project you want to work in, then:
 claude --plugin-dir "/path/to/this/folder"
 ```
 
-This loads it for that session only. There is no marketplace entry yet.
+This loads it for that session only.
+
+### Or install it
+
+```sh
+pnpm run bundle
+claude plugin marketplace add "/path/to/this/folder/release"
+claude plugin install aion-context@aion
+```
+
+`bundle` writes `release/`, a plugin with no dependencies to install. Claude Code reads it from that folder, so keep it and bundle again after an update. Installing the source folder itself fails on Windows.
 
 ### What you will see
 
@@ -44,7 +54,8 @@ and contains `[aion: N line(s) omitted]` where lines were removed. The model can
 | Output of | What is removed |
 |---|---|
 | test runners | passing test lines, repetitive runs |
-| package managers (`npm`, `pnpm`, `yarn`, `pip`) | download and progress lines, repetitive runs |
+| package managers (`npm`, `pnpm`, `yarn`, `pip`), except `… run <script>` | download and progress lines, repetitive runs |
+| commands that print JSON (`gh`, `curl`, `kubectl`, `aws`, `--json`, …) | layout whitespace only; values unchanged |
 | builds and linters | progress lines, repetitive runs |
 | `git` (not `diff` or `show`) | usage hints and transfer progress |
 | searches, including `Grep` in content mode | matches after the fifth in each file |
@@ -101,10 +112,38 @@ deletes every original in all projects. **This cannot be undone**: earlier handl
 
 ### Remove the plugin
 
-1. Start Claude Code without `--plugin-dir`.
+1. If installed: `claude plugin uninstall aion-context@aion`, then `claude plugin marketplace remove aion`. Otherwise start Claude Code without `--plugin-dir`.
 2. To remove stored data as well, delete the data directory (see [reference](reference.md#data-directory)). This also removes the key.
 
-The plugin does not edit your Claude Code settings.
+Loading with `--plugin-dir` edits no settings; installing records the plugin in your Claude Code user settings.
+
+## Failed commands: `aion run`
+
+Claude Code does not let a hook replace the output of a failed command. Run it through the wrapper instead; the exit code is kept:
+
+```sh
+node /path/to/this/folder/dist/aion.js run "npm test"
+```
+
+## The gateway
+
+For sessions that use an **API key** only; subscription sign-ins are refused.
+
+```sh
+node dist/aion.js gateway
+```
+
+It prints an `ANTHROPIC_BASE_URL` to set for that Claude Code session. Start it from the project folder, keep it running for the whole session, and load the plugin too so that `aion_recall` works. `--pass-through` forwards everything unchanged.
+
+It binds to 127.0.0.1, sends only to api.anthropic.com, and shortens only tool results that are new in a request. Its choice is remembered for 30 days so later requests are identical. Do not run `purge --all` or add the gateway in the middle of a session.
+
+## What would it save?
+
+```sh
+node dist/aion.js replay
+```
+
+Runs the filters over your recorded transcripts. It stores and sends nothing and prints numbers only. `node dist/aion.js doctor` checks the installation, `node dist/aion.js audit` lists recent actions.
 
 ## The usage report
 

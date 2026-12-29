@@ -152,7 +152,19 @@ describe('processes', () => {
 
 describe('structure', () => {
   it('modules only import downwards', () => {
-    const allowed: Record<string, string[]> = { policy: [], storage: [], filters: ['classify'], plugin: ['filters', 'policy', 'storage'] };
+    const allowed: Record<string, string[]> = {
+      policy: [],
+      storage: [],
+      filters: ['classify'],
+      context: ['filters', 'policy', 'storage'],
+      gateway: ['context', 'filters', 'storage'],
+      plugin: ['context', 'filters', 'storage'],
+    };
+    // only the gateway may open a connection
+    for (const file of readdirSync(script('../../src'), { recursive: true, encoding: 'utf8' })) {
+      if (!file.endsWith('.js') || file.startsWith('gateway')) continue;
+      assert.doesNotMatch(readFileSync(path.join(script('../../src'), file), 'utf8'), /node:(http|https|net|tls|dgram|dns)\b|\bfetch\(/, file);
+    }
     const src = script('../../src');
     for (const [module, targets] of Object.entries(allowed)) {
       for (const file of readdirSync(path.join(src, module))) {

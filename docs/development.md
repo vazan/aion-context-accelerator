@@ -15,6 +15,8 @@ pnpm install --frozen-lockfile
 | `pnpm run typecheck` | type-check `src` and `test`, no output |
 | `pnpm test` | compile to `build/`, run `node:test` |
 | `pnpm run build` | compile `src` to `dist/` |
+| `pnpm run bundle` | build and write the installable plugin to `release/` |
+| `pnpm sbom --sbom-format cyclonedx --lockfile-only > sbom.cdx.json` | refresh the SBOM after a dependency change |
 | `pnpm run report` | build and run the report |
 | `claude plugin validate .` | check the plugin manifest |
 
@@ -25,6 +27,7 @@ Tests create temporary folders and do not use your data directory or transcripts
 | File | Covers |
 |---|---|
 | `test/accelerator.test.ts` | filters, secrets, store, hook and MCP processes, fail-open behavior, import directions |
+| `test/gateway.test.ts` | gateway, request rewrite, JSON filter, store limit, wrapper, replay |
 | `test/report.test.ts` | counting, pricing, classification, privacy of output, command line |
 
 ## Linux check

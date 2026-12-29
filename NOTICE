@@ -1,0 +1,5 @@
+AION Context Accelerator
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The released code has no runtime dependencies and copies no code from the audited upstream projects.
+Build-time only: typescript (Apache-2.0), @types/node (MIT), undici-types (MIT).

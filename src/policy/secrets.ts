@@ -14,6 +14,9 @@ const PATTERNS: RegExp[] = [
   /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/i,
   /\b(password|passwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)\b["']?\s*[:=]\s*["']?[^\s"']{8,}/i,
   /\b[A-Z0-9_]*(PASSWORD|SECRET|TOKEN|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*\S{8,}/,
+  /\bglpat-[A-Za-z0-9_-]{20,}/,
+  /\b(sk|rk)_(live|test)_[A-Za-z0-9]{16,}/,
+  /\b[A-Za-z0-9_]*(_PASS|_PWD|secret_access_key|SECRET_KEY)\b["']?\s*[:=]\s*["']?[^\s"']{8,}/i,
   /\bAuthorization\s*:\s*(Bearer|Basic)\s+\S{8,}/i,
 ];
 

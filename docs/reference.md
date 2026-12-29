@@ -7,7 +7,12 @@
 | `aion stats` | JSON totals for all projects, and the data directory | 0 |
 | `aion recall <handle>` | writes the original to stdout; project = current folder | 0, or 1 if not found or expired |
 | `aion purge` | deletes expired originals | 0 |
-| `aion purge --all` | deletes every original | 0 |
+| `aion purge --all` | deletes every original and the gateway ledger | 0 |
+| `aion audit` | last 50 actions: time, action, handle, sizes | 0 |
+| `aion run "<command>"` | runs it in the shell, shortens output of a supported command | the command's own |
+| `aion gateway [--port N] [--pass-through]` | proxy until Ctrl+C | 0 |
+| `aion replay [--since days] [--exclude name] [--dir path]` | JSON: results, shortened, characters, after | 0, 1 if no folder |
+| `aion doctor` | checks Node, built files, store | 0 or 1 |
 | `aion`, `aion --help` | help | 0 |
 | unknown command or option, `recall` without handle | help on stderr | 2 |
 
@@ -46,8 +51,9 @@ Declared in [plugin.json](../.claude-plugin/plugin.json). Newline-delimited JSON
 | `handle` | string, required | from the `[aion: …]` marker |
 | `from_line`, `to_line` | integer ≥ 1 | line range, inclusive |
 | `contains` | string | only lines containing this text, case-sensitive |
+| `from_char` | integer ≥ 0 | raw text from this offset, for very long lines; overrides the others |
 
-Returns lines as `N: text`. A result is capped at 20,000 characters and ends with the `from_line` to continue from. A single line longer than that cannot be returned by this tool; use `aion recall`.
+Returns lines as `N: text`. A result is capped at 20,000 characters and ends with the `from_line` to continue from. For a single longer line it answers with the `from_char` to use.
 
 ### `aion_stats`
 
@@ -72,7 +78,8 @@ A shell command is filtered only if it is one plain command. Allowed wrappers: a
 |---|---|
 | `test` | `vitest`, `jest`, `pytest`, `playwright` (also with `npx`); `npm`/`pnpm`/`yarn` `test` or `run test`; `go test`, `cargo test`, `dotnet test`; `python… -m pytest` or `unittest`; `node … --test` |
 | `build/lint` | `tsc`, `eslint`; `cargo build`/`check`/`clippy`, `make`, `msbuild`, `gcc`, `g++`, `clang`, `rustc`, `dotnet build`, `cmake`; `npm`/`pnpm`/`yarn` `build`, `lint`, `typecheck` |
-| `package` | **any other** `npm`, `pnpm`, `yarn`, `pip` command, including `npm run <script>` |
+| `package` | any other `npm`, `pnpm`, `yarn`, `pip` command; `… run <script>` is not filtered |
+| `json` | `gh`, `curl`, `kubectl`, `aws`, `az`, `docker inspect`, or any command asking for JSON output: whitespace between tokens is removed |
 | `search` | `rg`, `grep`, `find`, `ls`, `tree`, `Get-ChildItem`, `Select-String`, `dir` |
 | `git` | `git`, except `diff` and `show` |
 
@@ -92,9 +99,21 @@ Problem detection is a fixed list of patterns in [compress.ts](../src/filters/co
 
 ### Known limits of the rules
 
-- **Search** treats `name-123-rest` like a match line. A listing of dated or numbered file names (`find` on `logs/app-2026-01-01.log …`) can be cut to 5 entries.
-- **Repeated runs** can hide data: a script run through `npm run` that prints rows differing only in numbers keeps only the first and last row.
+- Rows that differ only in numbers, printed by a test or build command, keep only the first and last.
+- A line that matters but matches no problem pattern can be omitted.
 - In both cases the omission is counted and the original can be recalled.
+
+## Gateway
+
+| Rule | Value |
+|---|---|
+| Listen | 127.0.0.1 only, path holds a random secret per start, `Host` must match |
+| Routes | `POST /v1/messages`, `POST /v1/messages/count_tokens`, `HEAD /api/hello`; anything else 404 |
+| Upstream | `https://api.anthropic.com`, not configurable; TLS verified; redirects not followed |
+| Credentials | requires `x-api-key`; forwarded, never stored or logged |
+| Rewritten | `tool_result` blocks of the last user message, then the same bytes on every later request |
+| Refused | a request whose earlier rewrite cannot be reproduced exactly (400); ledger unreadable (500) |
+| Request size | up to 40,000,000 bytes |
 
 ## Storage
 
@@ -112,15 +131,16 @@ The hook, the MCP server and the CLI must see the same value.
 ### Files
 
 - `key`: 32 random bytes, created once
-- `store.db` (SQLite, WAL mode): table `original(project, handle, text, tool, shown, created, expires)`, primary key `(project, handle)`
+- `store.db` (SQLite, WAL mode): tables `original`, `ledger` (gateway rewrites, 30 days) and `audit` (last 10,000 actions, no content)
 
-`handle` = first 32 hex characters of HMAC-SHA-256(key, text). `project` = first 32 hex characters of SHA-256 of the real project path, lower-cased on Windows and macOS. Retention is 7 days; saving identical output again extends it. There is no size limit.
+`handle` = first 32 hex characters of HMAC-SHA-256(key, text). `project` = first 32 hex characters of SHA-256 of the real project path, lower-cased on Windows and macOS. Retention is 7 days; saving identical output again extends it. Above 200 MB (`AION_MAX_STORE_MB`) the oldest originals are dropped.
 
 ## Environment variables
 
 | Variable | Used by |
 |---|---|
 | `AION_DATA_DIR` | hook, MCP server, `aion` |
+| `AION_MAX_STORE_MB` | store size limit |
 | `AION_PROJECT_DIR` | MCP server (set in `.claude-plugin/plugin.json`) |
 | `CLAUDE_PROJECT_DIR` | hook, MCP server |
 | `CLAUDE_CONFIG_DIR` | `aion-report` default folder |

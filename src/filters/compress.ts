@@ -12,6 +12,9 @@ export interface Compressed {
   shownLines: number;
 }
 
+/** A category, or JSON output that only has its layout whitespace removed. */
+export type Kind = Category | 'json';
+
 export const MINIMUM_CHARACTERS = 2000;
 const MINIMUM_SAVING = 0.2;
 /** Lines kept after a problem line, so assertion diffs and stack traces survive. */
@@ -32,10 +35,13 @@ const COLLAPSIBLE = new Set<Category>(['test', 'package', 'build/lint']);
 const RUN = 6;
 
 /** One plain command only: in a chain or a pipe, a later command's output could be anything. */
-export function filterableCategory(command: string): Category | null {
+export function filterableCategory(command: string): Kind | null {
   const bare = command.replace(/^\s*cd\s+("[^"]*"|'[^']*'|[^\s;&|]+)\s*&&\s*/, '').replace(/\s*2>&1\s*$/, '');
   if (/[;&|<>`\n]|\$\(/.test(bare)) return null;
+  if (/^(gh\s|curl\s|kubectl\s|aws\s|az\s|docker\s+inspect\b)|\s(--json|-o\s+json|--format[= ]json|--output[= ]json)\b/.test(bare)) return 'json';
   const category = shellCategory(bare);
+  // a project script can print anything, including rows of data
+  if (category === 'package' && /^(npm|pnpm|yarn)\s+run\b/.test(bare)) return null;
   return category === 'search' || category in NOISE ? category : null;
 }
 
@@ -58,7 +64,7 @@ function noiseFilter(category: Category, lines: string[]): boolean[] {
 function searchFilter(lines: string[]): boolean[] {
   const seen = new Map<string, number>();
   return lines.map((line) => {
-    const file = /^((?:[A-Za-z]:)?[^:]+?)[:-]\d+[:-]/.exec(line)?.[1];
+    const file = /^((?:[A-Za-z]:)?[^:]+?):\d+:/.exec(line)?.[1];
     if (!file) return false;
     const n = (seen.get(file) ?? 0) + 1;
     seen.set(file, n);
@@ -66,8 +72,23 @@ function searchFilter(lines: string[]): boolean[] {
   });
 }
 
-export function compress(category: Category, input: string): Compressed | null {
+/** Removes whitespace between JSON tokens. Strings and numbers stay byte for byte. */
+function minifyJson(input: string): Compressed | null {
+  const trimmed = input.trim();
+  if (!/^[[{]/.test(trimmed)) return null;
+  try {
+    JSON.parse(trimmed);
+  } catch {
+    return null;
+  }
+  const text = trimmed.replace(/("(?:[^"\\]|\\.)*")|\s+/g, (_, string: string | undefined) => string ?? '');
+  if (text.length > input.length * (1 - MINIMUM_SAVING)) return null;
+  return { text, totalLines: input.split('\n').length, shownLines: 1 };
+}
+
+export function compress(category: Kind, input: string): Compressed | null {
   if (input.length < MINIMUM_CHARACTERS || input.includes('\u0000')) return null;
+  if (category === 'json') return minifyJson(input);
   const lines = input.split('\n');
   const drop = category === 'search' ? searchFilter(lines) : noiseFilter(category, lines);
   // every match of a search would look like a "problem" line when searching for errors, so only tool output is protected
@@ -102,5 +123,7 @@ export function compress(category: Category, input: string): Compressed | null {
   return { text, totalLines: lines.length, shownLines };
 }
 
-export const marker = (c: Compressed, handle: string): string =>
-  `[aion: ${c.shownLines} of ${c.totalLines} lines shown; full output: aion_recall handle=${handle}]`;
+export const marker = (c: Compressed, handle: string, kind?: Kind): string =>
+  kind === 'json'
+    ? `[aion: JSON layout whitespace removed, values unchanged; original: aion_recall handle=${handle}]`
+    : `[aion: ${c.shownLines} of ${c.totalLines} lines shown; full output: aion_recall handle=${handle}]`;

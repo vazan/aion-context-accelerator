@@ -8,7 +8,7 @@ This page describes what is implemented. The [threat model](03-threat-model.md) 
 |---|---|---|
 | Tool output | stored locally when shortened, 7 days | read to measure, not kept |
 | Prompts, code, commands | command text is inspected to classify it, not stored | read, not printed |
-| Network | none | none |
+| Network | none; the optional gateway sends your API requests to api.anthropic.com only | none |
 
 ## What protects you
 
@@ -23,16 +23,8 @@ This page describes what is implemented. The [threat model](03-threat-model.md) 
 ## Known gaps
 
 - **The store is not encrypted.** Anything running as your user can read it. On Windows it relies on your profile's permissions.
-- **Secret detection is incomplete.** It recognises private key blocks, AWS access key ids, GitHub, Slack, Google and `sk-` keys, JWTs, credentials in URLs, `Authorization` headers and common `password=` / `token:` / `*_SECRET=` forms. Observed **not** detected, among others:
-
-  | Example form |
-  |---|
-  | `DB_PASS=…` |
-  | `aws_secret_access_key = …` |
-  | `glpat-…` (GitLab) |
-  | `sk_live_…` (Stripe) |
-
-  Output like this can be stored in clear text for 7 days.
+- **Secret detection is incomplete.** It recognises private key blocks, AWS access key ids, GitHub, GitLab, Slack, Google, Stripe and `sk-` keys, JWTs, credentials in URLs, `Authorization` headers and common `password=` / `*_PASS=` / `token:` / `*_SECRET=` forms. A secret in any other form can be stored in clear text for 7 days.
+- **The gateway** sees your prompts and API key in memory. Its address contains a per-start secret: treat it like a password. It also writes the shortened results to the ledger for 30 days.
 - Expired originals are unreadable through AION at once but stay on disk until the next purge (session start or `aion purge`).
 - `purge --all` keeps the `key` file.
 - Command output is untrusted text. It can contain a fake `[aion: …]` line; a forged handle only resolves to output already stored for the same project.
