@@ -8,7 +8,7 @@ Local tools for Claude Code, with no telemetry and no runtime dependencies. Only
 | **Gateway** `aion gateway` | Optional loopback proxy for API-key sessions; shortens new tool results, including failed commands |
 | **Report** `aion-report` | Shows where your Claude Code tokens and API-equivalent cost go, from the transcripts on your machine |
 
-**Expect very little from the plugin.** Replayed offline over the operator's own transcripts (21,412 tool results), the filters would have removed **0.16% of tool result characters**: 68.5% of those characters come from chained or piped commands and 25% from file reads, both left alone on purpose. Run `node dist/aion.js replay` to measure your own ([findings](docs/07-m0-findings.md)).
+**Expect very little from the plugin.** Replayed offline over the operator's own transcripts (21,412 tool results), the filters would have removed **0.16% of tool result characters**: 68.5% of those characters come from chained or piped commands and 25% from file reads, both left alone on purpose. Run `node dist/aion.js replay` to measure your own ([findings](docs/07-m0-findings.md)). In a [synthetic A/B test](docs/08-benchmark.md) answers stayed correct and cost fell where a filter applied, but it applied to none of the sessions where Claude chose its own command.
 
 ## Quick start
 

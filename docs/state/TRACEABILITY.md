@@ -12,7 +12,7 @@ Update a row only with evidence that exists.
 | ACA-05 | store with expiry, size limit, purge, recall | page states and dependency tracking: only needed for history eviction, which is not done (F1) |
 | ACA-06 | nothing is rewritten once sent; cache rewrites reported by `aion-report` | no eviction, per spec default |
 | ACA-08 | hook, MCP, wrapper, doctor; install and removal verified in a temporary profile on Windows | not tried with Claude Code on Linux or macOS |
-| ACA-11 | offline replay: 0.16% of tool result characters on the operator's transcripts | task-quality and cost benchmark with model calls (needs budget) |
+| ACA-11 | offline replay: 0.16% of tool result characters on the operator's transcripts | synthetic A/B with the Claude CLI, 100 runs ([08](../08-benchmark.md)); no long sessions or real repositories |
 | ACA-12 | secret pass-through, audit log, loopback and one upstream, tests pass with network off (Linux) | store not encrypted; detection incomplete |
 | ACA-13 | bundle, `pnpm pack`, LICENSE, NOTICE, SBOM | publishing (needs approval) |
 | PLAT | Windows x64, Linux x64 | macOS, ARM64 untested; GitHub CI blocked by billing |
